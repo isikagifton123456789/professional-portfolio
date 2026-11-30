@@ -100,7 +100,7 @@ export default function Experience() {
               Experience & <span style={{ color: PRIMARY }}>Skills</span>
             </h2>
             <p style={{ fontSize: 17, color: muted, maxWidth: 560, lineHeight: 1.75 }}>
-             Software developer and emerging ML & AI engineer with experience in scalable Full-stack systems & ML applications. Combines strong technical execution with leadership in mentorship initiatives.
+             Software engineer and emerging ML & AI engineer with experience in scalable Full-stack systems & ML applications. Combines strong technical execution with leadership in mentorship initiatives.
             </p>
           </div>
 
