@@ -21,10 +21,10 @@ const PROJECTS = [
     images: [wattchainImg1, wattchainImg2]},
     { tags: ["React.js","Node.js","Firebase"], title: "AM NEXUS CAPITAL",badge: "Live",
     desc: "Advisory platform for enterprises and investors.",
-    image: amNexusCapitalImg},
+    image: amNexusCapitalImg, live: "https://amnexuscapital.com/"},
   { tags: ["React.js","Node.js","Firebase"], title: "VERYDORM",badge: "Live",
     desc: "Property management platform integrating security and trust.",
-    image: verydormImg },
+    image: verydormImg, live: "https://verydorm.com/" },
   { tags: ["Python","scikit-learn","MongoDB","Pandas","FastAPI"], title: "SPAM DETECTOR MODEL",badge: "Production",
     desc: "Machine-learning spam detection system.",
     image: spamDetectorVideo,
@@ -32,9 +32,15 @@ const PROJECTS = [
     { tags: ["Python","Django"], title:"TREX COLLECTION", badge: "Production",
     desc: "E-commerce platform.",
     image: trexCollectionImg },
+    { tags: ["Rust", "Axum", "APIs", "Compliance"], title: "ARGUST TRUST", badge: "Live",
+      desc: "Digital verification network validating business registration, tax compliance, and operational footprints.",
+      preview: "argust", live: "https://argusttrust.com/" },
+    { tags: ["Portfolio Management", "Transactions", "Analytics"], title: "FINTRACK", badge: "Live",
+      desc: "FinTrack is a portfolio and transaction tracker for analysts at a fictional investment operations team. Analysts can manage client portfolios, record buys and sells, and review holdings and indicative performance.",
+      preview: "fintrack", live: "https://fin-track-eta-dusky.vercel.app/portfolios" },
 ];
 
-const FILTERS = ["All Projects","React.js","Python","Node.js","PostgreSQL","MongoDB","Firebase","FastAPI","Django","scikit-learn","Flask","Next.js","IoT"];
+const FILTERS = ["All Projects","React.js","Python","Node.js","PostgreSQL","MongoDB","Firebase","FastAPI","Django","scikit-learn","Flask","Next.js","IoT","Rust","Portfolio Management","Transactions","Analytics"];
 
 export default function Projects() {
   const [filter, setFilter] = useState("All Projects");
@@ -79,13 +85,12 @@ export default function Projects() {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html, body, #root { width: 100%; min-height: 100vh; }
         @keyframes ping { 75%,100%{transform:scale(2);opacity:0} }
-        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-12px); } 100% { transform: translateY(0px); } }
         @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(18,194,255,0.2); } 50% { box-shadow: 0 0 0 10px rgba(18,194,255,0); } }
         @keyframes shimmer { 0% { transform: translateX(-130%); } 100% { transform: translateX(140%); } }
-        .bg-orb { position: absolute; border-radius: 9999px; filter: blur(48px); pointer-events: none; z-index: 0; }
-        .proj-card { transition: transform 0.3s ease, border-color 0.25s ease, box-shadow 0.25s ease; backdrop-filter: blur(10px); animation: fadeUp 0.55s ease both; }
-        .proj-card:hover { transform: translateY(-6px) scale(1.01); border-color: ${PRIMARY} !important; box-shadow: 0 16px 34px rgba(10, 14, 28, 0.22); }
+        .project-grid { background-image: radial-gradient(rgba(148,163,184,0.12) 1px, transparent 1px); background-size: 24px 24px; mask-image: linear-gradient(to bottom, black, transparent 92%); }
+        .proj-card { transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); transform-style: preserve-3d; transition: transform 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease; backdrop-filter: blur(10px); animation: fadeUp 0.55s ease both; will-change: transform; }
+        .proj-card:hover { transform: perspective(900px) translateY(-5px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); border-color: ${PRIMARY} !important; box-shadow: 0 18px 42px rgba(10, 14, 28, 0.3); }
         .proj-card:hover .card-title { color: ${PRIMARY}; }
         .proj-card .media { transition: transform 0.45s ease; }
         .proj-card:hover .media { transform: scale(1.06); }
@@ -94,18 +99,39 @@ export default function Projects() {
         .footer-a:hover { color: ${PRIMARY} !important; }
         .hero-chip { animation: pulseGlow 2.6s infinite; }
         .hero-title-accent { background: linear-gradient(120deg, ${PRIMARY}, ${SECONDARY}); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .shimmer { position: relative; overflow: hidden; }
-        .shimmer::after { content: ""; position: absolute; top: 0; left: 0; width: 45%; height: 100%; background: linear-gradient(110deg, transparent, rgba(255,255,255,0.24), transparent); animation: shimmer 2.8s infinite; }
+        .project-link { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .project-link:hover { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(0,184,148,0.28); }
+        .argust-preview { position: absolute; inset: 0; overflow: hidden; background: #070a12; }
+        .argust-preview > img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.55); transition: transform 0.7s ease; }
+        .proj-card:hover .argust-preview > img { transform: scale(1.06); }
+        .argust-preview::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,8,16,0.94), rgba(6,8,16,0.46) 58%, rgba(6,8,16,0.08)); }
+        .argust-header { position: absolute; z-index: 1; top: 9%; left: 7%; display: flex; align-items: center; gap: 7px; color: #eef2ff; font-size: 11px; font-weight: 700; }
+        .argust-header img { width: 22px; height: 22px; border-radius: 6px; }
+        .argust-copy { position: absolute; z-index: 1; left: 7%; top: 31%; width: 62%; color: #eef2ff; }
+        .argust-copy small { color: #a78bfa; font-size: 8px; text-transform: uppercase; letter-spacing: 0.1em; }
+        .argust-copy strong { display: block; margin-top: 8px; font-size: clamp(17px, 2.1vw, 29px); line-height: 1.05; }
+        .argust-copy span { display: block; margin-top: 8px; color: #cbd5e1; font-size: 9px; line-height: 1.45; }
+        .argust-cta { position: absolute; z-index: 1; left: 7%; bottom: 13%; padding: 7px 11px; border-radius: 5px; background: #6651dc; color: white; font-size: 9px; font-weight: 700; }
+        .fintrack-preview { position: absolute; inset: 0; display: grid; grid-template-columns: 19% 81%; background: #0e1721; color: #e7edf5; font-family: Inter, sans-serif; font-size: 7px; }
+        .fintrack-sidebar { padding: 11px 8px; background: #172530; border-right: 1px solid #2a3945; }
+        .fintrack-brand { font-size: 10px; font-weight: 800; }
+        .fintrack-brand small { display: block; color: #91a4b7; font-size: 5px; font-weight: 400; }
+        .fintrack-nav { margin-top: 22px; padding: 7px 5px; border-radius: 4px; background: rgba(215,151,66,0.18); color: #f0c27b; }
+        .fintrack-main { min-width: 0; }
+        .fintrack-topbar { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #25333e; font-weight: 700; }
+        .fintrack-topbar small { color: #aebdcb; font-size: 6px; font-weight: 400; }
+        .fintrack-content { padding: 16px 13px; }
+        .fintrack-content > small { color: #adc0d3; }
+        .fintrack-content h4 { margin: 4px 0 10px; font-size: 13px; }
+        .fintrack-toolbar { height: 24px; margin-bottom: 13px; padding: 6px 8px; border: 1px solid #293945; border-radius: 5px; color: #91a4b7; }
+        .fintrack-portfolio { width: 45%; min-width: 100px; padding: 10px; border: 1px solid #2a3945; border-radius: 7px; background: #172530; }
+        .fintrack-portfolio small { color: #df9b48; }
+        .fintrack-portfolio strong { display: block; margin-top: 6px; font-size: 10px; }
+        .fintrack-portfolio hr { margin: 10px 0; border: 0; border-top: 1px solid #2a3945; }
+        .fintrack-portfolio b { display: block; margin-top: 5px; font-size: 10px; }
+        @media (prefers-reduced-motion: reduce) { .proj-card, .proj-card .media, .argust-preview > img { animation: none; transition: none; } }
+        @media (max-width: 600px) { .argust-copy { width: 80%; } .fintrack-portfolio { width: 70%; } }
       `}</style>
-
-      <div
-        className="bg-orb"
-        style={{ width: 260, height: 260, top: -70, right: -90, background: "rgba(0,184,148,0.28)", animation: "float 6s ease-in-out infinite" }}
-      />
-      <div
-        className="bg-orb"
-        style={{ width: 210, height: 210, bottom: 120, left: -80, background: "rgba(18,194,255,0.22)", animation: "float 7.5s ease-in-out infinite" }}
-      />
 
       <Navbar
         logo={{ text:"GIFTON ISIKA MWANGE", icon: "terminal" }}
@@ -144,16 +170,40 @@ export default function Projects() {
         </div>
 
         {/* Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 24 }}>
-          {displayed.map(({ tags, title, desc, image, images, badge, live, github, mediaType }, idx) => {
+        <div className="project-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 24, padding: "12px 0 28px" }}>
+          {displayed.map(({ tags, title, desc, image, images, badge, live, github, mediaType, preview }, idx) => {
             const hasMultipleImages = images && images.length > 1;
             const currentImageIndex = imageIndices[title] || 0;
             const currentImage = images ? images[currentImageIndex] : image;
             return (
             <div key={title} className="proj-card"
-              style={{ display: "flex", flexDirection: "column", backgroundColor: surface, borderRadius: 16, border: `1px solid ${border}`, overflow: "hidden", animationDelay: `${idx * 90}ms` }}>
+              onPointerMove={(event) => {
+                if (event.pointerType !== "mouse") return;
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+                const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+                event.currentTarget.style.setProperty("--tilt-x", `${x * 4}deg`);
+                event.currentTarget.style.setProperty("--tilt-y", `${y * -4}deg`);
+              }}
+              onPointerLeave={(event) => {
+                event.currentTarget.style.setProperty("--tilt-x", "0deg");
+                event.currentTarget.style.setProperty("--tilt-y", "0deg");
+              }}
+              style={{ display: "flex", flexDirection: "column", backgroundColor: surface, borderRadius: 10, border: `1px solid ${border}`, overflow: "hidden", animationDelay: `${idx * 90}ms` }}>
               <div style={{ position: "relative", aspectRatio: "16/9", overflow: "hidden" }}>
-                {mediaType === "video" ? (
+                {preview === "argust" ? (
+                  <div className="argust-preview">
+                    <img src="https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=1200&q=80" alt="Modern office building representing Argust Trust" />
+                    <div className="argust-header"><img src="https://argusttrust.com/logo1.jpeg" alt="" />Argust Trust</div>
+                    <div className="argust-copy"><small>Official Digital Verification Network</small><strong>Instant business trust,<br />verified & protected.</strong><span>Validate business registration, tax compliance, and operational footprints.</span></div>
+                    <span className="argust-cta">Verify Business&nbsp; →</span>
+                  </div>
+                ) : preview === "fintrack" ? (
+                  <div className="fintrack-preview" aria-label="FinTrack portfolio dashboard preview">
+                    <aside className="fintrack-sidebar"><div className="fintrack-brand">FinTrack<small>by Finnet Technologies</small></div><div className="fintrack-nav">▦ &nbsp; Portfolios</div></aside>
+                    <div className="fintrack-main"><header className="fintrack-topbar">Portfolios <small>⌕ &nbsp; Search portfolios &nbsp;&nbsp; Gifton Isika</small></header><main className="fintrack-content"><small>A considered view of your client accounts.</small><h4>Your portfolios</h4><div className="fintrack-toolbar">⌕ &nbsp; Search by portfolio or client</div><article className="fintrack-portfolio"><small>USD</small><strong>Isika</strong><span>23</span><hr /><small>Current value</small><b>USD 0.00</b></article></main></div>
+                  </div>
+                ) : mediaType === "video" ? (
                   <video
                     src={image}
                     className="media"
@@ -196,37 +246,7 @@ export default function Projects() {
                 <h3 className="card-title" style={{ fontSize: 17, fontWeight: 700, color: text, marginBottom: 8, transition: "color 0.18s" }}>{title}</h3>
                 <p style={{ fontSize: 13, color: muted, lineHeight: 1.7, flex: 1 }}>{desc}</p>
                 <div style={{ marginTop: 18, paddingTop: 18, borderTop: `1px solid ${border}`, display: "flex", gap: 10 }}>
-                  {live && (
-    <a
-      href={live}
-      target="_blank"
-      rel="noopener noreferrer"
-      style={{ flex: 1, textDecoration: "none" }}
-    >
-      <button className="shimmer"
-        style={{
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 6,
-          fontSize: 13,
-          fontWeight: 700,
-          padding: "9px",
-          borderRadius: 7,
-          background: `linear-gradient(120deg, ${PRIMARY}, ${SECONDARY})`,
-          color: "#fff",
-          border: "none",
-          cursor: "pointer"
-        }}
-      >
-        <span className="material-symbols-outlined" style={{ fontSize: 15 }}>
-          open_in_new
-        </span>
-        Live Demo
-      </button>
-    </a>
-  )}
+                  {live && <a className="project-link" href={live} target="_blank" rel="noopener noreferrer" aria-label={`Open ${title} live project`} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "10px", borderRadius: 6, background: `linear-gradient(120deg, ${PRIMARY}, ${SECONDARY})`, color: "#fff", fontSize: 13, fontWeight: 700, textDecoration: "none" }}><span className="material-symbols-outlined" style={{ fontSize: 15 }}>open_in_new</span>Visit Live Project</a>}
 
   {github && (
     <a

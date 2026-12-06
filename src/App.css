@@ -1,5 +1,39 @@
 @import "tailwindcss";
 
+.app-shell {
+  min-height: 100vh;
+}
+
+.cursor-fx {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1200;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(81, 226, 194, 0.72);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-100px, -100px, 0);
+  transition: width 180ms ease, height 180ms ease, opacity 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  box-shadow: 0 0 20px rgba(0, 184, 148, 0.2);
+  will-change: transform;
+}
+
+.cursor-fx-active {
+  width: 44px;
+  height: 44px;
+  border-color: rgba(81, 226, 194, 0.95);
+  background-color: rgba(0, 184, 148, 0.08);
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursor-fx {
+    display: none;
+  }
+}
+
 .perspective-1000 {
   perspective: 1000px;
 }
