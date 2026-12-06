@@ -150,7 +150,7 @@ export default function Home() {
   View Work
 </a>
                 <a
-   href={CV} download
+  href={CV} download="Gifton_Mwange_CV.pdf"
   className="cta-secondary"
   style={{
     display: "inline-flex",
