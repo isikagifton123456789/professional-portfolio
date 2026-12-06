@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import profilePhoto from "../assets/profile.jpeg";
 import CV from "../assets/Gifton_Mwange_CV.pdf";
@@ -12,39 +11,36 @@ const NAV_LINKS = [
 ];
 
 const TECH = [
-  { icon: "code",      label: "React Js"      },
-  { icon: "terminal",  label: "Node.js"    },
-  { icon: "storage",   label: "MongoDB" },
-  {icon: "storage", label: "Firebase"        },
-  { icon: "code", label: "Python"     },
-  {icon: "storage", label: "PostgreSQL"        },
-  {icon: "code", label: "FastAPI"        },
-  {icon: "code", label: "Django"        },
-
+  { icon: "code", label: "Python" },
+  { icon: "code", label: "JavaScript" },
+  { icon: "code", label: "TypeScript" },
+  { icon: "terminal", label: "Rust / Axum" },
+  { icon: "code", label: "React.js" },
+  { icon: "terminal", label: "Node.js" },
+  { icon: "code", label: "FastAPI" },
+  { icon: "storage", label: "PostgreSQL" },
 ];
 
 const CARDS = [
   { 
   icon: "insights",        
-  title: "Analytical and results-driven",  
-  desc: "A strong passion for numbers and structured thinking. I approach problems analytically, break them down efficiently and build solutions that are both technically sound and business-focused." 
+  title: "API design & backend architecture",  
+  desc: "Designing backend services and APIs, with attention to clear contracts, maintainable architecture, and reliable data management." 
 },
 { 
   icon: "code", 
-  title: "Backend development expertise",    
-  desc: "Experienced in building scalable backend systems using the MERN stack. Comfortable designing APIs, managing databases, implementing CRUD operations, and integrating payments and real-world business logic." 
+  title: "Production systems",    
+  desc: "Hands-on experience building and running production services for financial, investment, and property-management platforms." 
 },
 { 
   icon: "groups",     
-  title: "Team collaboration",  
-  desc: "Strong communicator with experience working in teams, managing responsibilities and refining projects through peer feedback. I thrive in collaborative environments and contribute beyond just writing code." 
+  title: "Full-stack & machine learning",  
+  desc: "Delivering across frontend and backend, while also building machine-learning applications including a spam-detection model in production." 
 }
 ];
 
 export default function Home() {
   const [theme, setTheme] = useState("dark");
-  const navigate = useNavigate();
-
   const dark    = theme === "dark";
   const bg      = dark ? "#0a0a0c" : "#f7f6f8";
   const surface = dark ? "#131316" : "#ffffff";
@@ -116,15 +112,16 @@ export default function Home() {
 
               {/* Headline */}
               <h1 style={{ fontSize: "clamp(34px, 5vw, 64px)", fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 1.08, color: text, marginBottom: 22 }}>
-                Building backend  <br />
-                 systems where {" "}
-                <span style={{ color: PRIMARY }}>logic, numbers and people</span><br />
-               align.
+                Software Engineer
+                <br />
+                <span style={{ color: PRIMARY }}>Backend, APIs & Full-Stack</span>
+                <br />
+                Development
               </h1>
 
               {/* Subtitle */}
               <p style={{ fontSize: "clamp(14px, 1.5vw, 17px)", color: muted, maxWidth: 520, lineHeight: 1.78, marginBottom: 40 }}>
-                Information Technology professional with a strong foundation in software engineering and machine learning. Passionate about advancing secure computing systems. Experienced in contributing to research-driven projects, developing scalable backend systems and communicating technical insights effectively.
+                Software Engineer with hands-on experience designing, building, and running live production systems, including backend services and APIs in Rust, Node.js, Django, and FastAPI. Skilled in API design, relational and document databases, and full-stack delivery for financial, investment, and property-management platforms. Also building machine-learning applications, with a spam-detection model in production.
 
               </p>
 

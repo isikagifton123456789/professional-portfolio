@@ -13,39 +13,50 @@ const NAV_LINKS = [
 ];
 
 const EXPERIENCES = [
-   {
-    title: "Volunteer Ambassador", period: "may 2024 - Dec 2024",
-    company: "Power Learn Project Academy", icon: "school", active: false,
-    bullets: [
-      "From tracking learner engagement to facilitating peer-to-peer learning, this experience strengthened my communication, leadership, and problem-solving skills. I’m grateful for the opportunity to represent PLP in Kenya and contribute to its mission.",
-    ],
-  },
-  
   {
-    title: "Volunteer Ambassador", period: "Jan 2025 — Apr 2025",
-    company: "IEEE YESIST12 2025", icon: "program", active: false,
+    title: "Backend Developer", period: "",
+    company: "Argus Trust", icon: "terminal", active: true,
     bullets: [
-      "Had the privilege to help promote the IEEE YESIST12 initiative, engage local communities, and inspire students to take part in global innovation challenges.",
+      "Built backend services and APIs in Rust using the Axum framework.",
+      "Platform is live at argusttrust.com.",
     ],
   },
- 
-  
-];
-
-const SKILL_BARS = [
-  { label: "Backend Development", pct: 70 },
-  { label: "Full-Stack Development", pct: 70 },
-  { label: "API development",   pct: 50 },
-  { label: "AI & ML applications", pct: 40 },
-  
+  {
+    title: "Backend Engineer", period: "2025 – Present",
+    company: "VeryDorm", icon: "storage", active: true,
+    bullets: [
+      "Built backend systems and APIs supporting a scalable property-management platform.",
+    ],
+  },
+  {
+    title: "Full Stack Developer", period: "2025 – Present",
+    company: "AM Nexus Capital", icon: "code", active: true,
+    bullets: [
+      "Developed a full-stack platform connecting startups and investors.",
+    ],
+  },
+  {
+    title: "Volunteer Ambassador", period: "Jan 2025 – Apr 2025",
+    company: "IEEE YESIST12", icon: "groups", active: false,
+    bullets: [
+      "Promoted the initiative and encouraged students to take part in innovation challenges.",
+    ],
+  },
+  {
+    title: "Volunteer Ambassador", period: "May 2024 – Dec 2024",
+    company: "Power Learn Project", icon: "school", active: false,
+    bullets: [
+      "Supported learner engagement and peer-to-peer learning initiatives.",
+    ],
+  },
 ];
 
 const SKILL_GROUPS = [
-  { icon: "desktop_windows", label: "Frontend", skills: ["React.js","TypeScript","Tailwind CSS"] },
-  { icon: "storage",         label: "Backend",  skills: ["Node.js", "Express", "PostgreSQL", "Firebase", "MongoDB","Python","Django"] },
-  { icon: "memory",           label: "AI/ML",   skills: ["TensorFlow", "scikit-learn", "Pandas"] },
-  { icon: "build",           label: "Tools",    skills: ["Git / GitHub"] },
-  { icon: "security",          label: "Security",    skills: [ "API Authentication"] },
+  { icon: "code", label: "Languages", skills: ["Python", "JavaScript", "TypeScript", "Rust"] },
+  { icon: "desktop_windows", label: "Frontend", skills: ["React.js", "Tailwind CSS"] },
+  { icon: "terminal", label: "Backend", skills: ["Node.js", "Express", "Django", "FastAPI", "Axum (Rust)"] },
+  { icon: "storage", label: "Databases", skills: ["PostgreSQL", "MongoDB", "Firebase"] },
+  { icon: "memory", label: "ML / AI", skills: ["TensorFlow", "scikit-learn", "Pandas"] },
 ];
 
 
@@ -100,7 +111,7 @@ export default function Experience() {
               Experience & <span style={{ color: PRIMARY }}>Skills</span>
             </h2>
             <p style={{ fontSize: 17, color: muted, maxWidth: 560, lineHeight: 1.75 }}>
-             Software engineer and emerging ML & AI engineer with experience in scalable Full-stack systems & ML applications. Combines strong technical execution with leadership in mentorship initiatives.
+              Software Engineer with production experience across backend services, APIs, and full-stack platforms, alongside machine-learning applications.
             </p>
           </div>
 
@@ -123,9 +134,11 @@ export default function Experience() {
                     {/* Title + period */}
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6, marginBottom: 6 }}>
                       <h4 style={{ fontSize: 16, fontWeight: 700, color: text }}>{title}</h4>
-                      <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 10px", borderRadius: 9999, backgroundColor: active ? "rgba(0,184,148,0.12)" : subtle, color: active ? PRIMARY : muted, border: active ? "1px solid rgba(0,184,148,0.22)" : "none" }}>
-                        {period}
-                      </span>
+                      {period && (
+                        <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 10px", borderRadius: 9999, backgroundColor: active ? "rgba(0,184,148,0.12)" : subtle, color: active ? PRIMARY : muted, border: active ? "1px solid rgba(0,184,148,0.22)" : "none" }}>
+                          {period}
+                        </span>
+                      )}
                     </div>
 
                     {/* Company */}
@@ -156,23 +169,13 @@ export default function Experience() {
             <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ width: 28, height: 2, backgroundColor: PRIMARY, display: "block", borderRadius: 9999 }} />
-                <h3 style={{ fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.22em", color: PRIMARY }}>Technical Proficiency</h3>
+                <h3 style={{ fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.22em", color: PRIMARY }}>Technical Skills</h3>
               </div>
 
-              {/* Skill bars */}
               <div style={{ backgroundColor: "rgba(0,184,148,0.06)", padding: 24, borderRadius: 12, border: `1px solid rgba(0,184,148,0.12)` }}>
-                <p style={{ fontSize: 9, fontWeight: 800, color: PRIMARY, textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 18 }}>Core Competencies</p>
-                {SKILL_BARS.map(({ label, pct }) => (
-                  <div key={label} style={{ marginBottom: 16 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 7 }}>
-                      <span style={{ fontWeight: 500, color: text }}>{label}</span>
-                      <span style={{ color: PRIMARY, fontWeight: 700 }}>{pct}%</span>
-                    </div>
-                    <div style={{ height: 5, width: "100%", backgroundColor: subtle, borderRadius: 9999, overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: `${pct}%`, background: `linear-gradient(to right, ${PRIMARY}, #00d4ff)`, borderRadius: 9999 }} />
-                    </div>
-                  </div>
-                ))}
+                <p style={{ fontSize: 9, fontWeight: 800, color: PRIMARY, textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 12 }}>Education</p>
+                <h4 style={{ fontSize: 15, fontWeight: 700, color: text, marginBottom: 5 }}>Dedan Kimathi University of Technology</h4>
+                <p style={{ fontSize: 13, color: muted, lineHeight: 1.65 }}>BSc Information Technology · 2024 – 2028</p>
               </div>
 
               {/* Skill tag groups */}
@@ -192,6 +195,11 @@ export default function Experience() {
                   </div>
                 </div>
               ))}
+
+              <div>
+                <p style={{ fontSize: 10, fontWeight: 700, color: muted, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>Key Strengths</p>
+                <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>API design, backend architecture, database management, full-stack development, problem solving, and delivering production systems.</p>
+              </div>
             </div>
           </div>
 
@@ -216,12 +224,12 @@ export default function Experience() {
     { 
       icon: "link", 
       label: "GitHub", 
-      href: "https://www.linkedin.com/in/giftonmwange" 
+      href: "https://github.com/isikagifton123456789" 
     },
     { 
       icon: "link", 
       label: "LinkedIn", 
-      href: "https://github.com/isikagifton123456789" 
+      href: "https://www.linkedin.com/in/giftonmwange" 
     },
     { 
       icon: "mail", 

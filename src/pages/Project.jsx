@@ -16,25 +16,25 @@ const NAV_LINKS = [
   { label: "Experience", to: "/experience" },
 ];
 const PROJECTS = [
-   {tags: ["Python","PostgreSQL","NextJs","Flask","FastAPI","IoT"], title: "WATTCHAIN",badge: "Production",
-    desc: "An IoT P2P Green Energy Marketplace connecting households with installed solar panels enabling them trade extra solar energy going into waste, built with IoT, Python, React, Tailwind CSS, and Flask.",
+   {tags: ["Python","PostgreSQL","Next.js","Flask","FastAPI","IoT"], title: "WATTCHAIN",badge: "Production",
+    desc: "IoT peer-to-peer green energy marketplace.",
     images: [wattchainImg1, wattchainImg2]},
-    { tags: ["React Js","Node.js","Firebase"], title: "AM NEXUS CAPITAL",badge: "Live",
-    desc: "Full-stack boutique advisory firm connecting ambitious enterprises with institutional capital.",
+    { tags: ["React.js","Node.js","Firebase"], title: "AM NEXUS CAPITAL",badge: "Live",
+    desc: "Advisory platform for enterprises and investors.",
     image: amNexusCapitalImg},
-  { tags: ["React Js","Node.js","Firebase"], title: "VERYDORM",badge: "Live",
-    desc: "property management with Verydorm where blockchain meets trust, security, and prosperity.",
+  { tags: ["React.js","Node.js","Firebase"], title: "VERYDORM",badge: "Live",
+    desc: "Property management platform integrating security and trust.",
     image: verydormImg },
-  { tags: ["scikit-learn","Python","MongoDB","pandas","FastAPI"], title: "SPAM DETECTOR MODEL",badge: "Production",
-    desc: "A machine learning model for detecting spam emails.",
+  { tags: ["Python","scikit-learn","MongoDB","Pandas","FastAPI"], title: "SPAM DETECTOR MODEL",badge: "Production",
+    desc: "Machine-learning spam detection system.",
     image: spamDetectorVideo,
     mediaType: "video" },
-    { tags: ["Python","Django"], title:"Trex Collection", badge: "production",
-    desc: "Django-based e-commerce platform with full shopping features",
+    { tags: ["Python","Django"], title:"TREX COLLECTION", badge: "Production",
+    desc: "E-commerce platform.",
     image: trexCollectionImg },
 ];
 
-const FILTERS = ["All Projects","React Js","Python","Node.js","PostgreSQL","MongoDB","Firebase","FastAPI","Django","scikit-learn","Flask"];
+const FILTERS = ["All Projects","React.js","Python","Node.js","PostgreSQL","MongoDB","Firebase","FastAPI","Django","scikit-learn","Flask","Next.js","IoT"];
 
 export default function Projects() {
   const [filter, setFilter] = useState("All Projects");
@@ -60,7 +60,6 @@ export default function Projects() {
   }, []);
 
   const dark    = theme === "dark";
-  const bg      = dark ? "#090b12" : "#f4f7ff";
   const surface = dark ? "rgba(17,21,32,0.8)" : "rgba(255,255,255,0.82)";
   const border  = dark ? "rgba(0,184,148,0.24)" : "rgba(0,184,148,0.2)";
   const text    = dark ? "#eef2ff" : "#0f172a";
