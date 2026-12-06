@@ -66,10 +66,10 @@ export default function Projects() {
   }, []);
 
   const dark    = theme === "dark";
-  const surface = dark ? "rgba(17,21,32,0.8)" : "rgba(255,255,255,0.82)";
-  const border  = dark ? "rgba(0,184,148,0.24)" : "rgba(0,184,148,0.2)";
+  const surface = dark ? "#131e2a" : "#ffffff";
+  const border  = dark ? "rgba(148,163,184,0.3)" : "rgba(15,23,42,0.14)";
   const text    = dark ? "#eef2ff" : "#0f172a";
-  const muted   = dark ? "#9aa7bd" : "#61708a";
+  const muted   = dark ? "#c2cfdd" : "#475569";
   const bgGradient = dark
     ? "linear-gradient(135deg, #090b12 0%, #0f1020 50%, #0a1128 100%)"
     : "linear-gradient(135deg, #eef4ff 0%, #f8fbff 50%, #eef2ff 100%)";
@@ -85,11 +85,11 @@ export default function Projects() {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html, body, #root { width: 100%; min-height: 100vh; }
         @keyframes ping { 75%,100%{transform:scale(2);opacity:0} }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeUp { from { opacity: 1; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(18,194,255,0.2); } 50% { box-shadow: 0 0 0 10px rgba(18,194,255,0); } }
         @keyframes shimmer { 0% { transform: translateX(-130%); } 100% { transform: translateX(140%); } }
         .project-grid { background-image: radial-gradient(rgba(148,163,184,0.12) 1px, transparent 1px); background-size: 24px 24px; mask-image: linear-gradient(to bottom, black, transparent 92%); }
-        .proj-card { transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); transform-style: preserve-3d; transition: transform 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease; backdrop-filter: blur(10px); animation: fadeUp 0.55s ease both; will-change: transform; }
+        .proj-card { transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); transform-style: preserve-3d; transition: transform 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease; backdrop-filter: blur(10px); animation: fadeUp 0.42s ease both; will-change: transform; }
         .proj-card:hover { transform: perspective(900px) translateY(-5px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); border-color: ${PRIMARY} !important; box-shadow: 0 18px 42px rgba(10, 14, 28, 0.3); }
         .proj-card:hover .card-title { color: ${PRIMARY}; }
         .proj-card .media { transition: transform 0.45s ease; }
@@ -189,7 +189,7 @@ export default function Projects() {
                 event.currentTarget.style.setProperty("--tilt-x", "0deg");
                 event.currentTarget.style.setProperty("--tilt-y", "0deg");
               }}
-              style={{ display: "flex", flexDirection: "column", backgroundColor: surface, borderRadius: 10, border: `1px solid ${border}`, overflow: "hidden", animationDelay: `${idx * 90}ms` }}>
+              style={{ display: "flex", flexDirection: "column", backgroundColor: surface, borderRadius: 10, border: `1px solid ${border}`, overflow: "hidden", animationDelay: `${idx * 55}ms` }}>
               <div style={{ position: "relative", aspectRatio: "16/9", overflow: "hidden" }}>
                 {preview === "argust" ? (
                   <div className="argust-preview">
@@ -241,7 +241,7 @@ export default function Projects() {
               </div>
               <div style={{ padding: 22, flex: 1, display: "flex", flexDirection: "column" }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
-                  {tags.map(t => <span key={t} style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 4, backgroundColor: "rgba(0,184,148,0.1)", color: PRIMARY, border: "1px solid rgba(0,184,148,0.25)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{t}</span>)}
+                  {tags.map(t => <span key={t} style={{ fontSize: 9, fontWeight: 700, padding: "4px 8px", borderRadius: 4, backgroundColor: dark ? "rgba(0,184,148,0.17)" : "rgba(0,125,105,0.1)", color: dark ? "#67e8c3" : "#006b59", border: dark ? "1px solid rgba(103,232,195,0.35)" : "1px solid rgba(0,107,89,0.24)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{t}</span>)}
                 </div>
                 <h3 className="card-title" style={{ fontSize: 17, fontWeight: 700, color: text, marginBottom: 8, transition: "color 0.18s" }}>{title}</h3>
                 <p style={{ fontSize: 13, color: muted, lineHeight: 1.7, flex: 1 }}>{desc}</p>
