@@ -88,7 +88,7 @@ export default function Projects() {
         @keyframes fadeUp { from { opacity: 1; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(18,194,255,0.2); } 50% { box-shadow: 0 0 0 10px rgba(18,194,255,0); } }
         @keyframes shimmer { 0% { transform: translateX(-130%); } 100% { transform: translateX(140%); } }
-        .project-grid { background-image: radial-gradient(rgba(148,163,184,0.12) 1px, transparent 1px); background-size: 24px 24px; mask-image: linear-gradient(to bottom, black, transparent 92%); }
+        .project-grid { background-image: radial-gradient(rgba(148,163,184,0.12) 1px, transparent 1px); background-size: 24px 24px; }
         .proj-card { transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); transform-style: preserve-3d; transition: transform 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease; backdrop-filter: blur(10px); animation: fadeUp 0.42s ease both; will-change: transform; }
         .proj-card:hover { transform: perspective(900px) translateY(-5px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); border-color: ${PRIMARY} !important; box-shadow: 0 18px 42px rgba(10, 14, 28, 0.3); }
         .proj-card:hover .card-title { color: ${PRIMARY}; }
