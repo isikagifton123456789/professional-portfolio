@@ -14,7 +14,7 @@ const NAV_LINKS = [
 
 const EXPERIENCES = [
   {
-    title: "Backend Developer", period: "",
+    title: "Backend Developer and Product Analyst", period: "",
     company: "Argus Trust", icon: "terminal", active: true,
     bullets: [
       "Built backend services and APIs in Rust using the Axum framework.",
