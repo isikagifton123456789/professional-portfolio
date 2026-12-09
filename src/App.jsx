@@ -4,6 +4,7 @@ import './App.css'
 import Experience from './pages/Experience'
 import Home from './pages/Home'
 import Project from './pages/Project'
+import Admin from './pages/Admin'
 
 
 function App() {
@@ -46,6 +47,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/experience" element={<Experience />} />
           <Route path="/project" element={<Project />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

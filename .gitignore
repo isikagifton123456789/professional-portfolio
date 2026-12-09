@@ -11,6 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
+/backend/secrets/
+/backend/credentials/
 
 # Editor directories and files
 .vscode/*
