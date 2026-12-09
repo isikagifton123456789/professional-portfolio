@@ -9,6 +9,7 @@ import spamDetectorVideo from "../assets/sparm detector model.mp4";
 import trexCollectionImg from "../assets/ecommerce site.jpg";
 const PRIMARY = "#00b894";
 const SECONDARY = "#00d4ff";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:10000").replace(/\/+$/, "");
 
 const NAV_LINKS = [
    {label: "Home",      to: "/"           },
@@ -42,17 +43,88 @@ const PROJECTS = [
 
 const FILTERS = ["All Projects","React.js","Python","Node.js","PostgreSQL","MongoDB","Firebase","FastAPI","Django","scikit-learn","Flask","Next.js","IoT","Rust","Portfolio Management","Transactions","Analytics"];
 
+const FRONTEND_ASSETS = {
+  "p2p IoT.png": wattchainImg1,
+  "p2p website.png": wattchainImg2,
+  "AmNexusCapital.png": amNexusCapitalImg,
+  "verydorm.png": verydormImg,
+  "sparm detector model.mp4": spamDetectorVideo,
+  "ecommerce site.jpg": trexCollectionImg,
+};
+
+const FALLBACK_PROJECT_PAGE = {
+  title: "Featured Projects",
+  description: "Projects that reflect my passion for backend engineering, structured problem-solving, and building systems that align with real business needs.",
+  availability: "Available for new opportunities",
+  filters: FILTERS,
+  callToAction: "Want to see more technical explorations?",
+  githubUrl: "https://github.com/isikagifton123456789",
+};
+
+function normalizeProjects(projectDocuments) {
+  return projectDocuments.map(document => {
+    const data = document.data ?? document;
+    const media = Array.isArray(data.media) ? data.media : [];
+    const frontendMedia = media.filter(item => item.type === "frontend-asset");
+    const preview = media.find(item => item.type === "preview")?.value;
+    const sources = frontendMedia.map(item => FRONTEND_ASSETS[item.value]).filter(Boolean);
+
+    return {
+      id: document.id,
+      tags: data.tags ?? [],
+      title: data.title,
+      badge: data.badge,
+      desc: data.description ?? "",
+      image: sources.length === 1 ? sources[0] : undefined,
+      images: sources.length > 1 ? sources : undefined,
+      mediaType: media.some(item => item.mediaType === "video") ? "video" : undefined,
+      preview,
+      live: data.liveUrl,
+      github: data.githubUrl,
+    };
+  });
+}
+
 export default function Projects() {
   const [filter, setFilter] = useState("All Projects");
   const [theme, setTheme]   = useState("dark");
   const [imageIndices, setImageIndices] = useState({});
+  const [projects, setProjects] = useState(PROJECTS);
+  const [projectPage, setProjectPage] = useState(FALLBACK_PROJECT_PAGE);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`${API_BASE_URL}/api/content/projects`, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error(`Projects content request failed (${response.status}).`);
+        return response.json();
+      })
+      .then(content => {
+        if (Array.isArray(content.projects)) setProjects(normalizeProjects(content.projects));
+        if (content.page) {
+          setProjectPage({
+            ...FALLBACK_PROJECT_PAGE,
+            ...content.page,
+            filters: Array.isArray(content.page.filters) ? content.page.filters : FILTERS,
+          });
+        }
+      })
+      .catch(error => {
+        if (error.name !== "AbortError") {
+          console.warn("Using local Projects content because the API is unavailable.", error);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setImageIndices(prevIndices => {
         const newIndices = { ...prevIndices };
-        PROJECTS.forEach(project => {
+        projects.forEach(project => {
           if (project.images && project.images.length > 1) {
             const currentIdx = newIndices[project.title] || 0;
             newIndices[project.title] = (currentIdx + 1) % project.images.length;
@@ -63,7 +135,7 @@ export default function Projects() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [projects]);
 
   const dark    = theme === "dark";
   const surface = dark ? "#131e2a" : "#ffffff";
@@ -74,7 +146,10 @@ export default function Projects() {
     ? "linear-gradient(135deg, #090b12 0%, #0f1020 50%, #0a1128 100%)"
     : "linear-gradient(135deg, #eef4ff 0%, #f8fbff 50%, #eef2ff 100%)";
 
-  const displayed = filter === "All Projects" ? PROJECTS : PROJECTS.filter(p => p.tags.includes(filter));
+  const displayed = filter === "All Projects" ? projects : projects.filter(project => project.tags.includes(filter));
+  const titleWords = projectPage.title.trim().split(/\s+/);
+  const titleAccent = titleWords.pop();
+  const titlePrefix = titleWords.join(" ");
 
   return (
     <div style={{ fontFamily: "Inter, sans-serif", background: bgGradient, color: text, minHeight: "100vh", width: "100%", position: "relative", overflow: "hidden" }}>
@@ -147,21 +222,21 @@ export default function Projects() {
         {/* Header */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 20, marginBottom: 44, background: surface, border: `1px solid ${border}`, borderRadius: 18, padding: "26px 24px" }}>
           <div style={{ maxWidth: 600 }}>
-            <h1 style={{ fontSize: "clamp(28px,5vw,48px)", fontWeight: 900, letterSpacing: "-0.04em", marginBottom: 12 }}>Featured <span className="hero-title-accent">Projects</span></h1>
-            <p style={{ fontSize: 16, color: muted, lineHeight: 1.72 }}>Projects that reflect my passion for backend engineering, structured problem-solving, and building systems that align with real business needs.</p>
+            <h1 style={{ fontSize: "clamp(28px,5vw,48px)", fontWeight: 900, letterSpacing: "-0.04em", marginBottom: 12 }}>{titlePrefix && `${titlePrefix} `}<span className="hero-title-accent">{titleAccent}</span></h1>
+            <p style={{ fontSize: 16, color: muted, lineHeight: 1.72 }}>{projectPage.description}</p>
           </div>
           <div className="hero-chip" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: muted, backgroundColor: dark ? "rgba(13,18,30,0.85)" : "rgba(255,255,255,0.85)", padding: "8px 16px", borderRadius: 9999, border: `1px solid ${border}`, whiteSpace: "nowrap" }}>
             <span style={{ position: "relative", display: "inline-flex", width: 8, height: 8 }}>
               <span style={{ position: "absolute", inset: 0, borderRadius: "50%", backgroundColor: "#10b981", animation: "ping 1.4s infinite" }} />
               <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "#10b981", display: "inline-block" }} />
             </span>
-            Available for new opportunities
+            {projectPage.availability}
           </div>
         </div>
 
         {/* Filters */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 36 }}>
-          {FILTERS.map(f => (
+          {projectPage.filters.map(f => (
             <button key={f} className="filter-btn" onClick={() => setFilter(f)}
               style={{ padding: "8px 18px", fontSize: 13, fontWeight: 600, borderRadius: 9999, border: `1px solid ${f === filter ? PRIMARY : border}`, background: f === filter ? `linear-gradient(120deg, ${PRIMARY}, ${SECONDARY})` : surface, color: f === filter ? "#fff" : muted, cursor: "pointer", transition: "all 0.2s", boxShadow: f === filter ? "0 10px 24px rgba(0,184,148,0.28)" : "none" }}>
               {f}
@@ -282,10 +357,10 @@ export default function Projects() {
 
         {/* Bottom CTA */}
         <div style={{ marginTop: 60, textAlign: "center" }}>
-          <p style={{ color: muted, marginBottom: 18, fontSize: 15 }}>Want to see more technical explorations?</p>
+          <p style={{ color: muted, marginBottom: 18, fontSize: 15 }}>{projectPage.callToAction}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 14, justifyContent: "center" }}>
             <a 
-  href="https://github.com/isikagifton123456789" 
+  href={projectPage.githubUrl}
   target="_blank" 
   rel="noopener noreferrer"
   style={{ textDecoration: "none" }}

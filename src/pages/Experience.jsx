@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import profilePhoto from "../assets/profile.jpeg";
 
 
 const PRIMARY = "#00b894";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:10000").replace(/\/+$/, "");
 
 const NAV_LINKS = [
   { label: "Home",       to: "/"           },
@@ -59,11 +60,93 @@ const SKILL_GROUPS = [
   { icon: "memory", label: "ML / AI", skills: ["TensorFlow", "scikit-learn", "Pandas"] },
 ];
 
+const FALLBACK_EXPERIENCE_CONTENT = {
+  title: "Experience & Skills",
+  description: "Software Engineer with production experience across backend services, APIs, and full-stack platforms, alongside machine-learning applications.",
+  entries: EXPERIENCES,
+  education: {
+    institution: "Dedan Kimathi University of Technology",
+    qualification: "BSc Information Technology",
+    period: "2024 – 2028",
+  },
+  skillGroups: SKILL_GROUPS,
+  strengths: "API design, backend architecture, database management, full-stack development, problem solving, and delivering production systems.",
+  callToAction: {
+    title: "Want to see my code in action?",
+    description: "Explore my portfolio of architectural designs and full-stack projects.",
+    label: "View Projects Catalog",
+    href: "/project",
+  },
+  footer: {
+    copyright: "2026 Gifton Isika. All rights reserved.",
+    links: [
+      { label: "GitHub", href: "https://github.com/isikagifton123456789" },
+      { label: "LinkedIn", href: "https://www.linkedin.com/in/giftonmwange" },
+      { label: "Email", href: "mailto:mwangegifton@gmail.com" },
+    ],
+  },
+};
+
+function normalizeExperienceContent(content) {
+  return {
+    ...FALLBACK_EXPERIENCE_CONTENT,
+    ...content,
+    entries: Array.isArray(content?.entries)
+      ? content.entries.map(entry => ({
+        ...entry,
+        period: typeof entry.period === "string" ? entry.period.replace(/ - /g, " – ") : "",
+        bullets: Array.isArray(entry.bullets) ? entry.bullets : [],
+      }))
+      : EXPERIENCES,
+    education: {
+      ...FALLBACK_EXPERIENCE_CONTENT.education,
+      ...(content?.education ?? {}),
+      period: typeof content?.education?.period === "string"
+        ? content.education.period.replace(/ - /g, " – ")
+        : FALLBACK_EXPERIENCE_CONTENT.education.period,
+    },
+    skillGroups: Array.isArray(content?.skillGroups) ? content.skillGroups : SKILL_GROUPS,
+    callToAction: {
+      ...FALLBACK_EXPERIENCE_CONTENT.callToAction,
+      ...(content?.callToAction ?? {}),
+    },
+    footer: {
+      ...FALLBACK_EXPERIENCE_CONTENT.footer,
+      ...(content?.footer ?? {}),
+      links: Array.isArray(content?.footer?.links)
+        ? content.footer.links
+        : FALLBACK_EXPERIENCE_CONTENT.footer.links,
+    },
+  };
+}
+
 
 
 export default function Experience() {
   const [theme, setTheme] = useState("dark");
+  const [experienceContent, setExperienceContent] = useState(FALLBACK_EXPERIENCE_CONTENT);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`${API_BASE_URL}/api/content/experience`, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error(`Experience content request failed (${response.status}).`);
+        return response.json();
+      })
+      .then(content => setExperienceContent(normalizeExperienceContent(content)))
+      .catch(error => {
+        if (error.name !== "AbortError") {
+          console.warn("Using local Experience content because the API is unavailable.", error);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  const { entries, education, skillGroups, strengths, callToAction, footer } = experienceContent;
+  const [titleLead, titleAccent = "Skills"] = experienceContent.title.split("&").map(part => part.trim());
 
   const dark    = theme === "dark";
   const bg      = dark ? "#110d1a" : "#f7f6f8";
@@ -108,10 +191,10 @@ export default function Experience() {
           {/* Page Header */}
           <div style={{ marginBottom: 56 }}>
             <h2 style={{ fontSize: "clamp(32px, 5vw, 52px)", fontWeight: 900, letterSpacing: "-0.04em", marginBottom: 14 }}>
-              Experience & <span style={{ color: PRIMARY }}>Skills</span>
+              {titleLead} & <span style={{ color: PRIMARY }}>{titleAccent}</span>
             </h2>
             <p style={{ fontSize: 17, color: muted, maxWidth: 560, lineHeight: 1.75 }}>
-              Software Engineer with production experience across backend services, APIs, and full-stack platforms, alongside machine-learning applications.
+              {experienceContent.description}
             </p>
           </div>
 
@@ -126,8 +209,8 @@ export default function Experience() {
               </div>
 
               <div style={{ position: "relative", borderLeft: `2px solid ${border}`, marginLeft: 8 }}>
-                {EXPERIENCES.map(({ title, period, company, icon, active, bullets, text: bodyText }) => (
-                  <div key={title} className="timeline-item" style={{ position: "relative", paddingLeft: 28, paddingBottom: 40 }}>
+                {entries.map(({ title, period, company, icon, active, bullets, text: bodyText }) => (
+                  <div key={`${company}-${title}`} className="timeline-item" style={{ position: "relative", paddingLeft: 28, paddingBottom: 40 }}>
                     {/* Dot */}
                     <div style={{ position: "absolute", left: -8, top: 5, width: 14, height: 14, borderRadius: "50%", backgroundColor: active ? PRIMARY : "rgba(0,184,148,0.3)", border: `3px solid ${bg}`, transition: "background 0.2s" }} />
 
@@ -174,12 +257,12 @@ export default function Experience() {
 
               <div style={{ backgroundColor: "rgba(0,184,148,0.06)", padding: 24, borderRadius: 12, border: `1px solid rgba(0,184,148,0.12)` }}>
                 <p style={{ fontSize: 9, fontWeight: 800, color: PRIMARY, textTransform: "uppercase", letterSpacing: "0.15em", marginBottom: 12 }}>Education</p>
-                <h4 style={{ fontSize: 15, fontWeight: 700, color: text, marginBottom: 5 }}>Dedan Kimathi University of Technology</h4>
-                <p style={{ fontSize: 13, color: muted, lineHeight: 1.65 }}>BSc Information Technology · 2024 – 2028</p>
+                <h4 style={{ fontSize: 15, fontWeight: 700, color: text, marginBottom: 5 }}>{education.institution}</h4>
+                <p style={{ fontSize: 13, color: muted, lineHeight: 1.65 }}>{education.qualification} · {education.period}</p>
               </div>
 
               {/* Skill tag groups */}
-              {SKILL_GROUPS.map(({ icon, label, skills }) => (
+              {skillGroups.map(({ icon, label, skills }) => (
                 <div key={label}>
                   <p style={{ fontSize: 10, fontWeight: 700, color: muted, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10, display: "flex", alignItems: "center", gap: 6 }}>
                     <span className="material-symbols-outlined" style={{ fontSize: 13 }}>{icon}</span>
@@ -198,7 +281,7 @@ export default function Experience() {
 
               <div>
                 <p style={{ fontSize: 10, fontWeight: 700, color: muted, textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 10 }}>Key Strengths</p>
-                <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>API design, backend architecture, database management, full-stack development, problem solving, and delivering production systems.</p>
+                <p style={{ fontSize: 13, color: muted, lineHeight: 1.7 }}>{strengths}</p>
               </div>
             </div>
           </div>
@@ -206,37 +289,21 @@ export default function Experience() {
           {/* CTA Banner */}
           <div style={{ marginTop: 64, padding: 32, borderRadius: 14, background: `linear-gradient(120deg, rgba(0,184,148,0.18) 0%, transparent 100%)`, border: `1px solid rgba(0,184,148,0.15)`, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 20 }}>
             <div>
-              <h4 style={{ fontSize: 20, fontWeight: 700, color: text, marginBottom: 6 }}>Want to see my code in action?</h4>
-              <p style={{ color: muted, fontSize: 14 }}>Explore my portfolio of architectural designs and full-stack projects.</p>
+              <h4 style={{ fontSize: 20, fontWeight: 700, color: text, marginBottom: 6 }}>{callToAction.title}</h4>
+              <p style={{ color: muted, fontSize: 14 }}>{callToAction.description}</p>
             </div>
-            <button className="cta-outline" onClick={() => navigate("/project")}
+            <button className="cta-outline" onClick={() => navigate(callToAction.href)}
               style={{ padding: "12px 24px", borderRadius: 8, border: `2px solid ${PRIMARY}`, color: PRIMARY, backgroundColor: "transparent", fontWeight: 700, cursor: "pointer", fontSize: 14, whiteSpace: "nowrap" }}>
-              View Projects Catalog
+              {callToAction.label}
             </button>
           </div>
 
           {/* Footer */}
          <footer style={{ borderTop: `1px solid ${border}`, padding: "32px 40px", backgroundColor: dark ? "rgba(19,19,22,0.6)" : "#f1f5f9", position: "relative", zIndex: 10 }}>
         <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-          <p style={{ fontSize: 13, color: muted }}>© 2026 Gifton Isika. All rights reserved.</p>
+          <p style={{ fontSize: 13, color: muted }}>© {footer.copyright}</p>
          <div style={{ display: "flex", gap: 24 }}>
-  {[
-    { 
-      icon: "link", 
-      label: "GitHub", 
-      href: "https://github.com/isikagifton123456789" 
-    },
-    { 
-      icon: "link", 
-      label: "LinkedIn", 
-      href: "https://www.linkedin.com/in/giftonmwange" 
-    },
-    { 
-      icon: "mail", 
-      label: "Email", 
-      href: "mailto:mwangegifton@gmail.com" 
-    }
-  ].map(({ icon, label, href }) => (
+  {footer.links.map(({ label, href }) => (
     <a
       key={label}
       href={href}
@@ -252,12 +319,7 @@ export default function Experience() {
         textDecoration: "none"
       }}
     >
-      <span
-        className="material-symbols-outlined"
-        style={{ fontSize: 16 }}
-      >
-        {icon}
-      </span>
+      <span className="material-symbols-outlined" style={{ fontSize: 16 }}>link</span>
       {label}
     </a>
   ))}
