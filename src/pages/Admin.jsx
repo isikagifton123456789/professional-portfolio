@@ -1,4 +1,4 @@
-import { createElement, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -14,10 +14,15 @@ import {
   LockKeyhole,
   MonitorSmartphone,
   PanelsTopLeft,
+  Pencil,
+  Plus,
   Settings2,
+  Trash2,
   UsersRound,
 } from "lucide-react";
 import "./Admin.css";
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:10000").replace(/\/+$/, "");
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -51,7 +56,7 @@ const PAGE_DETAILS = {
     title: "Projects",
     description: "Manage project details, technologies, links, and screenshots.",
     icon: FolderKanban,
-    notice: "Firebase content storage and Cloudinary image uploads are not connected yet.",
+    notice: "Project content is managed through your local Firebase connection. Screenshot uploads will be available after Cloudinary is connected.",
   },
   experience: {
     title: "Experience",
@@ -161,6 +166,186 @@ function Overview({ onNavigate }) {
         </div>
       </section>
     </>
+  );
+}
+
+const EMPTY_PROJECT_FORM = {
+  title: "",
+  description: "",
+  badge: "",
+  tags: "",
+  liveUrl: "",
+  githubUrl: "",
+};
+
+function ProjectManager() {
+  const [projects, setProjects] = useState([]);
+  const [form, setForm] = useState(EMPTY_PROJECT_FORM);
+  const [editingId, setEditingId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`${API_BASE_URL}/api/content/projects`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error(`Could not load projects (${response.status}).`);
+        return response.json();
+      })
+      .then(content => setProjects(Array.isArray(content.projects) ? content.projects : []))
+      .catch(fetchError => {
+        if (fetchError.name !== "AbortError") setError(fetchError.message);
+      })
+      .finally(() => setLoading(false));
+
+    return () => controller.abort();
+  }, []);
+
+  function resetForm() {
+    setEditingId(null);
+    setForm(EMPTY_PROJECT_FORM);
+    setError("");
+    setNotice("");
+  }
+
+  function editProject(project) {
+    setEditingId(project.id);
+    setForm({
+      title: project.title ?? "",
+      description: project.description ?? "",
+      badge: project.badge ?? "",
+      tags: (project.tags ?? []).join(", "),
+      liveUrl: project.liveUrl ?? "",
+      githubUrl: project.githubUrl ?? "",
+    });
+    setError("");
+    setNotice("");
+  }
+
+  async function saveProject(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    const payload = {
+      ...form,
+      tags: form.tags.split(",").map(tag => tag.trim()).filter(Boolean),
+    };
+    const method = editingId ? "PUT" : "POST";
+    const endpoint = editingId
+      ? `${API_BASE_URL}/api/admin/projects/${encodeURIComponent(editingId)}`
+      : `${API_BASE_URL}/api/admin/projects`;
+
+    try {
+      const response = await fetch(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? `Save failed (${response.status}).`);
+
+      setProjects(current => {
+        const next = editingId
+          ? current.map(project => project.id === result.id ? result : project)
+          : [...current, result];
+        return next.sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
+      });
+      setNotice(editingId ? "Project updated." : "Project created.");
+      setEditingId(null);
+      setForm(EMPTY_PROJECT_FORM);
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteProject(project) {
+    if (!window.confirm(`Delete ${project.title}? This cannot be undone.`)) return;
+
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/projects/${encodeURIComponent(project.id)}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error ?? `Delete failed (${response.status}).`);
+      }
+
+      setProjects(current => current.filter(item => item.id !== project.id));
+      if (editingId === project.id) resetForm();
+      setNotice("Project deleted.");
+    } catch (deleteError) {
+      setError(deleteError.message);
+    }
+  }
+
+  return (
+    <section className="admin-panel admin-project-manager">
+      <div className="admin-panel-heading">
+        <div>
+          <p className="admin-eyebrow">Firestore content</p>
+          <h2>Projects</h2>
+          <p className="admin-section-description">Changes are available from your local development setup only.</p>
+        </div>
+        <button className="admin-primary-button" onClick={resetForm}>
+          <Plus size={16} aria-hidden="true" /> New project
+        </button>
+      </div>
+
+      <p className="admin-inline-notice">Local-only editor. Writes are rejected in production. Existing screenshots are preserved when editing; new image uploads will be added with Cloudinary.</p>
+      {error && <p className="admin-form-message is-error" role="alert">{error}</p>}
+      {notice && <p className="admin-form-message is-success" role="status">{notice}</p>}
+
+      <div className="admin-project-layout">
+        <div className="admin-project-list" aria-label="Saved projects">
+          {loading ? <p className="admin-list-state">Loading projects…</p> : projects.length === 0 ? (
+            <p className="admin-list-state">No projects found.</p>
+          ) : projects.map(project => (
+            <article className="admin-project-row" key={project.id}>
+              <div className="admin-project-copy">
+                <strong>{project.title}</strong>
+                <p>{project.description}</p>
+                <small>{(project.tags ?? []).join(" · ") || "No technologies added"}</small>
+              </div>
+              <div className="admin-project-actions">
+                <button className="admin-icon-button" onClick={() => editProject(project)} aria-label={`Edit ${project.title}`} title="Edit project">
+                  <Pencil size={15} aria-hidden="true" />
+                </button>
+                <button className="admin-icon-button is-danger" onClick={() => deleteProject(project)} aria-label={`Delete ${project.title}`} title="Delete project">
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <form className="admin-project-form" onSubmit={saveProject}>
+          <h3>{editingId ? "Edit project" : "New project"}</h3>
+          <label>Project title<input required maxLength={100} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
+          <label>Description<textarea rows={4} maxLength={3000} value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
+          <label>Technologies, separated by commas<input value={form.tags} onChange={event => setForm({ ...form, tags: event.target.value })} placeholder="React, Node.js, Firebase" /></label>
+          <div className="admin-form-two-column">
+            <label>Badge<input maxLength={40} value={form.badge} onChange={event => setForm({ ...form, badge: event.target.value })} placeholder="Live" /></label>
+            <label>Live project URL<input type="url" value={form.liveUrl} onChange={event => setForm({ ...form, liveUrl: event.target.value })} placeholder="https://example.com" /></label>
+          </div>
+          <label>GitHub URL<input type="url" value={form.githubUrl} onChange={event => setForm({ ...form, githubUrl: event.target.value })} placeholder="https://github.com/..." /></label>
+          <div className="admin-form-actions">
+            {editingId && <button type="button" className="admin-secondary-button" onClick={resetForm}>Cancel</button>}
+            <button type="submit" className="admin-primary-button" disabled={saving || loading}>
+              {saving ? "Saving…" : editingId ? "Save changes" : "Create project"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
   );
 }
 
@@ -303,6 +488,8 @@ export default function Admin() {
 
           {activeSection === "overview" ? (
             <Overview onNavigate={setActiveSection} />
+          ) : activeSection === "projects" ? (
+            <ProjectManager />
           ) : (
             <SectionPage section={activeSection} onNavigate={setActiveSection} />
           )}

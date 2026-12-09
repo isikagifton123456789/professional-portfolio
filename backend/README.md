@@ -14,14 +14,17 @@ This Node.js service is intended to run locally during setup and on Render in pr
 
 The seed operation creates missing documents only. If a document already exists, it is skipped so a rerun does not overwrite later edits. Project media is recorded as a reference to the current frontend asset; Cloudinary migration is a later step.
 
-## Read-only API
+## API
 
 - `GET /health`
 - `GET /api/content/home`
 - `GET /api/content/projects`
 - `GET /api/content/experience`
+- `POST /api/admin/projects`
+- `PUT /api/admin/projects/:id`
+- `DELETE /api/admin/projects/:id`
 
-There are deliberately no write endpoints yet. CORS is not authentication. Add admin authentication and verify Firebase ID tokens before enabling any content writes or deploying an admin editor publicly.
+Project writes are restricted to local development: the API binds to loopback by default and requires an allowed local frontend origin. Write requests are rejected when `NODE_ENV=production`. This is a local-development safeguard, not authentication. Before hosting an admin editor, add authentication and verify Firebase ID tokens on every write route. New projects do not upload screenshots yet; Cloudinary integration is a later step.
 
 ## Render
 
