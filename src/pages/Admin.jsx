@@ -57,13 +57,13 @@ const PAGE_DETAILS = {
     title: "Projects",
     description: "Manage project details, technologies, links, and screenshots.",
     icon: FolderKanban,
-    notice: "Project content is managed through your local Firebase connection. Screenshot uploads will be available after Cloudinary is connected.",
+    notice: "Project content is managed through your local Firebase connection, with screenshots stored in Cloudinary.",
   },
   experience: {
     title: "Experience",
     description: "Manage roles, dates, descriptions, education, and skills.",
     icon: BriefcaseBusiness,
-    notice: "Experience content is API-backed; its admin editor is not implemented yet.",
+    notice: "Edit work history, education, and skills stored in Firestore.",
   },
   analytics: {
     title: "Analytics",
@@ -139,7 +139,7 @@ function Overview({ onNavigate }) {
           </div>
           <ul className="admin-setup-list">
             <li><span className="admin-setup-dot is-connected" />Firestore content database <span>Connected</span></li>
-            <li><span className="admin-setup-dot" />Cloudinary image storage <span>Pending</span></li>
+            <li><span className="admin-setup-dot is-connected" />Cloudinary image storage <span>Connected</span></li>
             <li><span className="admin-setup-dot" />Cloudflare analytics <span>Pending</span></li>
             <li><span className="admin-setup-dot" />Admin authentication <span>Pending</span></li>
           </ul>
@@ -160,7 +160,7 @@ function Overview({ onNavigate }) {
           {NAV_ITEMS.filter(({ id }) => ["projects", "experience", "home"].includes(id)).map(({ id, label, icon: Icon }) => (
             <button className="admin-shortcut" key={id} onClick={() => onNavigate(id)}>
               <span className="admin-shortcut-icon">{createElement(Icon, { size: 18, "aria-hidden": true })}</span>
-              <span><strong>{label}</strong><small>{id === "projects" ? "Manage Firestore projects" : "Editor not implemented"}</small></span>
+              <span><strong>{label}</strong><small>{id === "projects" ? "Manage Firestore projects" : id === "experience" ? "Manage roles and skills" : "Editor not implemented"}</small></span>
               <ArrowUpRight size={16} aria-hidden="true" />
             </button>
           ))}
@@ -716,7 +716,7 @@ export default function Admin() {
         <div className="admin-content">
           <div className="admin-preview-warning" role="status">
             <LockKeyhole size={17} aria-hidden="true" />
-            <span><strong>Local-only editor.</strong> Project writes are restricted to this machine. Add authentication before hosting the admin dashboard.</span>
+            <span><strong>Local-only editor.</strong> Content writes are restricted to this machine. Add authentication before hosting the admin dashboard.</span>
           </div>
 
           <div className="admin-page-heading">

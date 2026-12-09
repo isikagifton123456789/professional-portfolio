@@ -21,6 +21,7 @@ The seed operation creates missing documents only. If a document already exists,
 - `GET /api/content/home`
 - `GET /api/content/projects`
 - `GET /api/content/experience`
+- `PUT /api/admin/content/experience`
 - `POST /api/admin/projects`
 - `PUT /api/admin/projects/:id`
 - `DELETE /api/admin/projects/:id`
