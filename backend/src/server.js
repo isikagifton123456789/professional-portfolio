@@ -282,7 +282,25 @@ app.delete("/api/admin/projects/:id", requireLocalAdmin, async (request, respons
       return;
     }
 
+    const cloudinaryPublicIds = (existing.data().media ?? [])
+      .filter(media => media.type === "cloudinary" && typeof media.publicId === "string")
+      .map(media => media.publicId);
+
+    if (cloudinaryPublicIds.length > 0 && !cloudinaryConfigured) {
+      response.status(503).json({ error: "Cloudinary must be configured to delete this project's uploaded images." });
+      return;
+    }
+
     await reference.delete();
+
+    if (cloudinaryPublicIds.length > 0) {
+      try {
+        await cloudinary.api.delete_resources(cloudinaryPublicIds, { resource_type: "image" });
+      } catch {
+        console.error("Project was deleted, but Cloudinary image cleanup failed.");
+      }
+    }
+
     response.status(204).end();
   } catch (error) {
     next(error);
@@ -338,7 +356,15 @@ app.post("/api/admin/projects/:id/images", requireLocalAdmin, parseProjectImage,
       }
     }
 
-    console.error("Project image upload failed.");
+    if (error.http_code) {
+      console.error(`Cloudinary upload rejected with HTTP ${error.http_code}.`);
+      response.status(502).json({
+        error: "Cloudinary rejected the upload. Check CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in the backend environment.",
+      });
+      return;
+    }
+
+    console.error("Project image upload or Firestore update failed.");
     next(error);
   }
 });

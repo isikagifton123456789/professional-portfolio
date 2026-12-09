@@ -65,9 +65,19 @@ function normalizeProjects(projectDocuments) {
   return projectDocuments.map(document => {
     const data = document.data ?? document;
     const media = Array.isArray(data.media) ? data.media : [];
-    const frontendMedia = media.filter(item => item.type === "frontend-asset");
-    const preview = media.find(item => item.type === "preview")?.value;
-    const sources = frontendMedia.map(item => FRONTEND_ASSETS[item.value]).filter(Boolean);
+    const mediaItems = media.flatMap(item => {
+      if (item.type === "frontend-asset") {
+        const source = FRONTEND_ASSETS[item.value];
+        return source ? [{ type: item.mediaType === "video" ? "video" : "image", src: source }] : [];
+      }
+
+      if (item.type === "cloudinary" && typeof item.url === "string") {
+        return [{ type: "image", src: item.url, publicId: item.publicId }];
+      }
+
+      return [];
+    });
+    const preview = mediaItems.length ? undefined : media.find(item => item.type === "preview")?.value;
 
     return {
       id: document.id,
@@ -75,14 +85,19 @@ function normalizeProjects(projectDocuments) {
       title: data.title,
       badge: data.badge,
       desc: data.description ?? "",
-      image: sources.length === 1 ? sources[0] : undefined,
-      images: sources.length > 1 ? sources : undefined,
-      mediaType: media.some(item => item.mediaType === "video") ? "video" : undefined,
+      mediaItems,
       preview,
       live: data.liveUrl,
       github: data.githubUrl,
     };
   });
+}
+
+function getProjectMedia(project) {
+  if (Array.isArray(project.mediaItems)) return project.mediaItems;
+  if (Array.isArray(project.images)) return project.images.map(src => ({ type: "image", src }));
+  if (project.image) return [{ type: project.mediaType === "video" ? "video" : "image", src: project.image }];
+  return [];
 }
 
 export default function Projects() {
@@ -125,9 +140,10 @@ export default function Projects() {
       setImageIndices(prevIndices => {
         const newIndices = { ...prevIndices };
         projects.forEach(project => {
-          if (project.images && project.images.length > 1) {
+          const mediaItems = getProjectMedia(project);
+          if (mediaItems.length > 1) {
             const currentIdx = newIndices[project.title] || 0;
-            newIndices[project.title] = (currentIdx + 1) % project.images.length;
+            newIndices[project.title] = (currentIdx + 1) % mediaItems.length;
           }
         });
         return newIndices;
@@ -248,10 +264,12 @@ export default function Projects() {
 
         {/* Grid */}
         <div className="project-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 24, padding: "12px 0 28px" }}>
-          {displayed.map(({ tags, title, desc, image, images, badge, live, github, mediaType, preview }, idx) => {
-            const hasMultipleImages = images && images.length > 1;
-            const currentImageIndex = imageIndices[title] || 0;
-            const currentImage = images ? images[currentImageIndex] : image;
+          {displayed.map((project, idx) => {
+            const { tags, title, desc, badge, live, github, preview } = project;
+            const mediaItems = getProjectMedia(project);
+            const currentImageIndex = (imageIndices[title] ?? 0) % Math.max(mediaItems.length, 1);
+            const currentMedia = mediaItems[currentImageIndex];
+            const hasMultipleImages = mediaItems.length > 1;
             return (
             <div key={title} className="proj-card"
               onPointerMove={(event) => {
@@ -280,9 +298,9 @@ export default function Projects() {
                     <aside className="fintrack-sidebar"><div className="fintrack-brand">FinTrack<small>by Finnet Technologies</small></div><div className="fintrack-nav">▦ &nbsp; Portfolios</div></aside>
                     <div className="fintrack-main"><header className="fintrack-topbar">Portfolios <small>⌕ &nbsp; Search portfolios &nbsp;&nbsp; Gifton Isika</small></header><main className="fintrack-content"><small>A considered view of your client accounts.</small><h4>Your portfolios</h4><div className="fintrack-toolbar">⌕ &nbsp; Search by portfolio or client</div><article className="fintrack-portfolio"><small>USD</small><strong>Isika</strong><span>23</span><hr /><small>Current value</small><b>USD 0.00</b></article></main></div>
                   </div>
-                ) : mediaType === "video" ? (
+                ) : currentMedia?.type === "video" ? (
                   <video
-                    src={image}
+                    src={currentMedia.src}
                     className="media"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     autoPlay
@@ -291,8 +309,8 @@ export default function Projects() {
                     playsInline
                     preload="metadata"
                   />
-                ) : currentImage ? (
-                  <img src={currentImage} alt={title} className="media" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : currentMedia?.src ? (
+                  <img src={currentMedia.src} alt={title} className="media" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 ) : (
                   <div className="project-empty-media" role="img" aria-label={`${title} preview not uploaded`}>
                     <span className="material-symbols-outlined" aria-hidden="true">image</span>
@@ -302,16 +320,17 @@ export default function Projects() {
                 {badge && <span style={{ position: "absolute", top: 10, right: 10, backgroundColor: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", color: "#fff", fontSize: 9, fontWeight: 700, padding: "4px 8px", borderRadius: 4, textTransform: "uppercase", letterSpacing: "0.06em" }}>{badge}</span>}
                 {hasMultipleImages && (
                   <div style={{ position: "absolute", bottom: 10, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 6 }}>
-                    {images.map((_, idx) => (
+                    {mediaItems.map((_, mediaIndex) => (
                       <button
-                        key={idx}
-                        onClick={() => setImageIndices({ ...imageIndices, [title]: idx })}
+                        key={mediaIndex}
+                        aria-label={`Show media ${mediaIndex + 1} for ${title}`}
+                        onClick={() => setImageIndices(current => ({ ...current, [title]: mediaIndex }))}
                         style={{
                           width: 8,
                           height: 8,
                           borderRadius: "50%",
                           border: "none",
-                          backgroundColor: idx === currentImageIndex ? PRIMARY : "rgba(255,255,255,0.5)",
+                          backgroundColor: mediaIndex === currentImageIndex ? PRIMARY : "rgba(255,255,255,0.5)",
                           cursor: "pointer",
                           transition: "all 0.2s"
                         }}
