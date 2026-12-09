@@ -138,6 +138,94 @@ function validateProjectInput(body) {
   return { data };
 }
 
+function validateExperienceInput(body) {
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const description = typeof body.description === "string" ? body.description.trim() : "";
+  const strengths = typeof body.strengths === "string" ? body.strengths.trim() : "";
+  const entries = Array.isArray(body.entries) ? body.entries : null;
+  const education = body.education;
+  const skillGroups = Array.isArray(body.skillGroups) ? body.skillGroups : null;
+  const callToAction = body.callToAction;
+
+  if (!title || title.length > 120) return { error: "Experience heading is required and must be 120 characters or fewer." };
+  if (!description || description.length > 2000) return { error: "Experience introduction is required and must be 2000 characters or fewer." };
+  if (!entries || entries.length > 40) return { error: "Provide at most 40 experience entries." };
+  if (!education || typeof education !== "object") return { error: "Education details are required." };
+  if (!skillGroups || skillGroups.length > 30) return { error: "Provide at most 30 skill groups." };
+  if (strengths.length > 2000) return { error: "Key strengths must be 2000 characters or fewer." };
+  if (!callToAction || typeof callToAction !== "object") return { error: "Call-to-action details are required." };
+
+  const normalizedEntries = [];
+  for (const entry of entries) {
+    const roleTitle = typeof entry.title === "string" ? entry.title.trim() : "";
+    const company = typeof entry.company === "string" ? entry.company.trim() : "";
+    const period = typeof entry.period === "string" ? entry.period.trim() : "";
+    const icon = typeof entry.icon === "string" ? entry.icon.trim() : "work";
+    const bullets = Array.isArray(entry.bullets) ? entry.bullets : [];
+    if (!roleTitle || roleTitle.length > 120 || !company || company.length > 120) {
+      return { error: "Every experience entry needs a title and company, each 120 characters or fewer." };
+    }
+    if (period.length > 80 || icon.length > 40 || bullets.length > 20) {
+      return { error: "Experience period, icon, or bullet count exceeds the allowed limit." };
+    }
+    if (bullets.some(bullet => typeof bullet !== "string" || bullet.trim().length > 500)) {
+      return { error: "Each experience bullet must be text of 500 characters or fewer." };
+    }
+    normalizedEntries.push({
+      title: roleTitle,
+      company,
+      period,
+      icon,
+      active: Boolean(entry.active),
+      bullets: bullets.map(bullet => bullet.trim()).filter(Boolean),
+    });
+  }
+
+  const institution = typeof education.institution === "string" ? education.institution.trim() : "";
+  const qualification = typeof education.qualification === "string" ? education.qualification.trim() : "";
+  const educationPeriod = typeof education.period === "string" ? education.period.trim() : "";
+  if (!institution || institution.length > 180 || !qualification || qualification.length > 120 || educationPeriod.length > 80) {
+    return { error: "Provide a valid institution, qualification, and education period." };
+  }
+
+  const normalizedSkillGroups = [];
+  for (const group of skillGroups) {
+    const label = typeof group.label === "string" ? group.label.trim() : "";
+    const icon = typeof group.icon === "string" ? group.icon.trim() : "code";
+    const skills = Array.isArray(group.skills) ? group.skills : [];
+    if (!label || label.length > 80 || icon.length > 40 || skills.length > 40) {
+      return { error: "Each skill group needs a label and can contain at most 40 skills." };
+    }
+    if (skills.some(skill => typeof skill !== "string" || skill.trim().length > 80)) {
+      return { error: "Each skill must be text of 80 characters or fewer." };
+    }
+    normalizedSkillGroups.push({ label, icon, skills: skills.map(skill => skill.trim()).filter(Boolean) });
+  }
+
+  const ctaTitle = typeof callToAction.title === "string" ? callToAction.title.trim() : "";
+  const ctaDescription = typeof callToAction.description === "string" ? callToAction.description.trim() : "";
+  const ctaLabel = typeof callToAction.label === "string" ? callToAction.label.trim() : "";
+  const ctaHref = typeof callToAction.href === "string" ? callToAction.href.trim() : "";
+  if (!ctaTitle || ctaTitle.length > 160 || !ctaDescription || ctaDescription.length > 500 || !ctaLabel || ctaLabel.length > 80) {
+    return { error: "Provide valid call-to-action title, description, and button label." };
+  }
+  if (ctaHref && !ctaHref.startsWith("/") && !/^https:\/\//i.test(ctaHref)) {
+    return { error: "Call-to-action link must be a relative path or HTTPS URL." };
+  }
+
+  return {
+    data: {
+      title,
+      description,
+      entries: normalizedEntries,
+      education: { institution, qualification, period: educationPeriod },
+      skillGroups: normalizedSkillGroups,
+      strengths,
+      callToAction: { title: ctaTitle, description: ctaDescription, label: ctaLabel, href: ctaHref || "/project" },
+    },
+  };
+}
+
 function slugifyProjectTitle(title) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
     || `project-${randomUUID().slice(0, 8)}`;
@@ -204,6 +292,30 @@ app.get("/api/content/experience", async (_request, response, next) => {
 
     response.set("Cache-Control", "no-store");
     response.json({ id: snapshot.id, ...snapshot.data() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put("/api/admin/content/experience", requireLocalAdmin, async (request, response, next) => {
+  try {
+    const validation = validateExperienceInput(request.body);
+    if (validation.error) {
+      response.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const database = await getFirestoreDb();
+    const reference = database.collection("siteContent").doc("experience");
+    const existing = await reference.get();
+    if (!existing.exists) {
+      response.status(404).json({ error: "Experience content has not been migrated yet." });
+      return;
+    }
+
+    const updatedAt = new Date().toISOString();
+    await reference.update({ ...validation.data, updatedAt });
+    response.json({ id: existing.id, ...existing.data(), ...validation.data, updatedAt });
   } catch (error) {
     next(error);
   }

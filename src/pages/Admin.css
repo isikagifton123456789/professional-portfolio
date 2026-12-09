@@ -834,6 +834,123 @@ body:has(.admin-shell) {
   margin-top: 2px;
 }
 
+.admin-experience-manager {
+  min-height: 390px;
+}
+
+.admin-experience-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.admin-experience-section {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #e8ede9;
+}
+
+.admin-experience-section h3 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 13px;
+}
+
+.admin-experience-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-experience-entries {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-experience-entry {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #e8ede9;
+  border-radius: 5px;
+}
+
+.admin-experience-entry legend {
+  padding: 0 6px;
+  color: #64746b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-experience-entry label,
+.admin-experience-section > label,
+.admin-skill-group-row label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  color: #56665e;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-experience-form input:not([type="checkbox"]),
+.admin-experience-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #dfe7e1;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.admin-experience-form textarea {
+  resize: vertical;
+}
+
+.admin-form-three-column {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.admin-checkbox-label {
+  align-content: end;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  min-height: 36px;
+}
+
+.admin-checkbox-label input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--admin-green);
+}
+
+.admin-skill-group-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.8fr) minmax(90px, 0.5fr) minmax(200px, 1.7fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e8ede9;
+  border-radius: 5px;
+}
+
+.admin-entry-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
 .admin-shell :focus-visible {
   outline: 3px solid #57bb9a;
   outline-offset: 3px;
@@ -915,12 +1032,18 @@ body:has(.admin-shell) {
 
   .admin-shortcut-grid,
   .admin-breakdowns,
-  .admin-project-layout {
+  .admin-project-layout,
+  .admin-form-three-column,
+  .admin-skill-group-row {
     grid-template-columns: 1fr;
   }
 
   .admin-project-form {
     order: -1;
+  }
+
+  .admin-checkbox-label {
+    justify-self: start;
   }
 
   .admin-detail-metrics {

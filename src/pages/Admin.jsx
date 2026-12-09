@@ -393,6 +393,204 @@ function ProjectManager() {
   );
 }
 
+function ExperienceManager() {
+  const [form, setForm] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`${API_BASE_URL}/api/content/experience`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error(`Could not load experience (${response.status}).`);
+        return response.json();
+      })
+      .then(content => setForm({
+        title: content.title ?? "",
+        description: content.description ?? "",
+        entries: Array.isArray(content.entries) ? content.entries : [],
+        education: content.education ?? { institution: "", qualification: "", period: "" },
+        skillGroups: Array.isArray(content.skillGroups) ? content.skillGroups : [],
+        strengths: content.strengths ?? "",
+        callToAction: content.callToAction ?? { title: "", description: "", label: "", href: "/project" },
+      }))
+      .catch(loadError => {
+        if (loadError.name !== "AbortError") setError(loadError.message);
+      })
+      .finally(() => setLoading(false));
+
+    return () => controller.abort();
+  }, []);
+
+  function updateEntry(index, field, value) {
+    setForm(current => ({
+      ...current,
+      entries: current.entries.map((entry, entryIndex) => entryIndex === index
+        ? { ...entry, [field]: value }
+        : entry),
+    }));
+  }
+
+  function updateSkillGroup(index, field, value) {
+    setForm(current => ({
+      ...current,
+      skillGroups: current.skillGroups.map((group, groupIndex) => groupIndex === index
+        ? { ...group, [field]: value }
+        : group),
+    }));
+  }
+
+  async function saveExperience(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/content/experience`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? `Save failed (${response.status}).`);
+
+      setForm(current => ({ ...current, ...result }));
+      setNotice("Experience content saved to Firestore.");
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="admin-panel admin-experience-manager">
+      <div className="admin-panel-heading">
+        <div>
+          <p className="admin-eyebrow">Firestore content</p>
+          <h2>Experience & skills</h2>
+          <p className="admin-section-description">Edit the roles and qualifications shown on your public Experience page.</p>
+        </div>
+      </div>
+
+      <p className="admin-inline-notice">Local-only editor. Changes save to Firestore and appear on the public page. Add authentication before hosting the admin dashboard.</p>
+      {error && <p className="admin-form-message is-error" role="alert">{error}</p>}
+      {notice && <p className="admin-form-message is-success" role="status">{notice}</p>}
+      {loading || !form ? (
+        <p className="admin-list-state">Loading Experience content…</p>
+      ) : (
+        <form className="admin-experience-form" onSubmit={saveExperience}>
+          <div className="admin-experience-section">
+            <h3>Page introduction</h3>
+            <div className="admin-form-two-column">
+              <label>Heading<input required maxLength={120} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
+              <label>Short introduction<textarea required rows={3} maxLength={2000} value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
+            </div>
+          </div>
+
+          <div className="admin-experience-section">
+            <div className="admin-experience-section-heading">
+              <h3>Work history</h3>
+              <button type="button" className="admin-secondary-button" onClick={() => setForm(current => ({
+                ...current,
+                entries: [...current.entries, { title: "", company: "", period: "", icon: "work", active: false, bullets: [] }],
+              }))}>
+                <Plus size={14} aria-hidden="true" /> Add role
+              </button>
+            </div>
+            <div className="admin-experience-entries">
+              {form.entries.map((entry, index) => (
+                <fieldset className="admin-experience-entry" key={`${entry.company}-${entry.title}-${index}`}>
+                  <legend>Role {index + 1}</legend>
+                  <button type="button" className="admin-icon-button is-danger admin-entry-remove" aria-label={`Remove role ${index + 1}`} onClick={() => setForm(current => ({
+                    ...current,
+                    entries: current.entries.filter((_, entryIndex) => entryIndex !== index),
+                  }))}>
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
+                  <div className="admin-form-two-column">
+                    <label>Job title<input required maxLength={120} value={entry.title} onChange={event => updateEntry(index, "title", event.target.value)} /></label>
+                    <label>Company or organization<input required maxLength={120} value={entry.company} onChange={event => updateEntry(index, "company", event.target.value)} /></label>
+                  </div>
+                  <div className="admin-form-three-column">
+                    <label>Period<input maxLength={80} value={entry.period} onChange={event => updateEntry(index, "period", event.target.value)} placeholder="2025 – Present" /></label>
+                    <label>Material icon name<input maxLength={40} value={entry.icon} onChange={event => updateEntry(index, "icon", event.target.value)} /></label>
+                    <label className="admin-checkbox-label"><input type="checkbox" checked={Boolean(entry.active)} onChange={event => updateEntry(index, "active", event.target.checked)} /> Current role</label>
+                  </div>
+                  <label>Bullet points, one per line<textarea rows={3} value={(entry.bullets ?? []).join("\n")} onChange={event => updateEntry(index, "bullets", event.target.value.split("\n"))} /></label>
+                </fieldset>
+              ))}
+            </div>
+          </div>
+
+          <div className="admin-experience-section">
+            <h3>Education</h3>
+            <div className="admin-form-three-column">
+              <label>Institution<input required maxLength={180} value={form.education.institution} onChange={event => setForm({ ...form, education: { ...form.education, institution: event.target.value } })} /></label>
+              <label>Qualification<input required maxLength={120} value={form.education.qualification} onChange={event => setForm({ ...form, education: { ...form.education, qualification: event.target.value } })} /></label>
+              <label>Period<input maxLength={80} value={form.education.period} onChange={event => setForm({ ...form, education: { ...form.education, period: event.target.value } })} /></label>
+            </div>
+          </div>
+
+          <div className="admin-experience-section">
+            <div className="admin-experience-section-heading">
+              <h3>Skill groups</h3>
+              <button type="button" className="admin-secondary-button" onClick={() => setForm(current => ({
+                ...current,
+                skillGroups: [...current.skillGroups, { icon: "code", label: "", skills: [] }],
+              }))}>
+                <Plus size={14} aria-hidden="true" /> Add skill group
+              </button>
+            </div>
+            <div className="admin-experience-entries">
+              {form.skillGroups.map((group, index) => (
+                <div className="admin-skill-group-row" key={`${group.label}-${index}`}>
+                  <label>Group label<input required maxLength={80} value={group.label} onChange={event => updateSkillGroup(index, "label", event.target.value)} /></label>
+                  <label>Icon<input maxLength={40} value={group.icon} onChange={event => updateSkillGroup(index, "icon", event.target.value)} /></label>
+                  <label>Skills, separated by commas<input value={(group.skills ?? []).join(", ")} onChange={event => updateSkillGroup(index, "skills", event.target.value.split(",").map(skill => skill.trim()))} /></label>
+                  <button type="button" className="admin-icon-button is-danger" aria-label={`Remove ${group.label || `skill group ${index + 1}`}`} onClick={() => setForm(current => ({
+                    ...current,
+                    skillGroups: current.skillGroups.filter((_, groupIndex) => groupIndex !== index),
+                  }))}>
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="admin-experience-section">
+            <h3>Key strengths</h3>
+            <label>Strengths<textarea rows={3} maxLength={2000} value={form.strengths} onChange={event => setForm({ ...form, strengths: event.target.value })} /></label>
+          </div>
+
+          <div className="admin-experience-section">
+            <h3>Closing call to action</h3>
+            <div className="admin-form-two-column">
+              <label>Heading<input required maxLength={160} value={form.callToAction.title} onChange={event => setForm({ ...form, callToAction: { ...form.callToAction, title: event.target.value } })} /></label>
+              <label>Description<textarea required rows={2} maxLength={500} value={form.callToAction.description} onChange={event => setForm({ ...form, callToAction: { ...form.callToAction, description: event.target.value } })} /></label>
+            </div>
+            <div className="admin-form-two-column">
+              <label>Button label<input required maxLength={80} value={form.callToAction.label} onChange={event => setForm({ ...form, callToAction: { ...form.callToAction, label: event.target.value } })} /></label>
+              <label>Link<input value={form.callToAction.href} onChange={event => setForm({ ...form, callToAction: { ...form.callToAction, href: event.target.value } })} placeholder="/project" /></label>
+            </div>
+          </div>
+
+          <div className="admin-form-actions">
+            <button type="submit" className="admin-primary-button" disabled={saving}>
+              {saving ? "Saving…" : "Save Experience content"}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
 function SectionPage({ section, onNavigate }) {
   const details = PAGE_DETAILS[section] ?? {
     title: "Home page content",
@@ -534,6 +732,8 @@ export default function Admin() {
             <Overview onNavigate={setActiveSection} />
           ) : activeSection === "projects" ? (
             <ProjectManager />
+          ) : activeSection === "experience" ? (
+            <ExperienceManager />
           ) : (
             <SectionPage section={activeSection} onNavigate={setActiveSection} />
           )}
