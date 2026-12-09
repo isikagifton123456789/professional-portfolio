@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import cors from "cors";
 import express from "express";
 import multer from "multer";
@@ -16,6 +16,15 @@ const cloudinaryConfigured = Boolean(
   && process.env.CLOUDINARY_API_KEY
   && process.env.CLOUDINARY_API_SECRET,
 );
+const adminEmail = (process.env.DEFAULT_EMAIL ?? "").trim().toLowerCase();
+const adminPassword = process.env.DEFAULT_PASSWORD ?? "";
+const adminSessionSecret = process.env.ADMIN_SESSION_SECRET ?? "";
+const adminAuthConfigured = Boolean(adminEmail && adminPassword && adminSessionSecret.length >= 32);
+const adminCookieName = "portfolio_admin_session";
+const adminSessionDurationSeconds = 8 * 60 * 60;
+const loginAttempts = new Map();
+const loginWindowMilliseconds = 15 * 60 * 1000;
+const maxLoginAttempts = 5;
 const allowedOrigins = (process.env.FRONTEND_ORIGINS ?? "http://localhost:5173,http://127.0.0.1:5173")
   .split(",")
   .map(origin => origin.trim())
@@ -33,6 +42,7 @@ app.use(cors({
   },
   methods: ["GET", "POST", "PUT", "DELETE"],
   allowedHeaders: ["Content-Type"],
+  credentials: true,
 }));
 app.use(express.json({ limit: "1mb" }));
 
@@ -92,15 +102,78 @@ function uploadImageToCloudinary(file, assetKey, folder = "portfolio/projects") 
   });
 }
 
-function requireLocalAdmin(request, response, next) {
+function requestHasAllowedOrigin(request) {
   const origin = request.get("origin");
+  return Boolean(origin && allowedOrigins.includes(origin));
+}
+
+function getAdminSessionToken(request) {
+  const cookieHeader = request.get("cookie") ?? "";
+  const cookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith(`${adminCookieName}=`));
+  return cookie?.slice(adminCookieName.length + 1) ?? "";
+}
+
+function verifyAdminSession(request) {
+  if (!adminAuthConfigured) return false;
+
+  const [payload, signature, extra] = getAdminSessionToken(request).split(".");
+  if (!payload || !signature || extra) return false;
+
+  const expectedSignature = createHmac("sha256", adminSessionSecret).update(payload).digest();
+  let actualSignature;
+  try {
+    actualSignature = Buffer.from(signature, "base64url");
+  } catch {
+    return false;
+  }
+  if (actualSignature.length !== expectedSignature.length || !timingSafeEqual(actualSignature, expectedSignature)) return false;
+
+  try {
+    const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return session.email === adminEmail && session.expiresAt > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function createAdminSessionToken() {
+  const payload = Buffer.from(JSON.stringify({
+    email: adminEmail,
+    expiresAt: Date.now() + adminSessionDurationSeconds * 1000,
+  })).toString("base64url");
+  const signature = createHmac("sha256", adminSessionSecret).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function setAdminSessionCookie(response, token) {
+  const secure = isProduction ? "; Secure; SameSite=None" : "; SameSite=Lax";
+  response.setHeader("Set-Cookie", `${adminCookieName}=${token}; HttpOnly; Path=/; Max-Age=${adminSessionDurationSeconds}${secure}`);
+}
+
+function clearAdminSessionCookie(response) {
+  const secure = isProduction ? "; Secure; SameSite=None" : "; SameSite=Lax";
+  response.setHeader("Set-Cookie", `${adminCookieName}=; HttpOnly; Path=/; Max-Age=0${secure}`);
+}
+
+function requireLocalAdmin(request, response, next) {
+  const originAllowed = requestHasAllowedOrigin(request);
   const hostname = request.hostname;
   const remoteAddress = request.socket.remoteAddress;
   const isLoopbackAddress = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remoteAddress);
   const isLocalHost = ["localhost", "127.0.0.1"].includes(hostname);
 
-  if (isProduction || !isLoopbackAddress || !isLocalHost || !allowedOrigins.includes(origin)) {
-    response.status(403).json({ error: "Admin writes are only available from the local development site." });
+  if (!originAllowed || (!isProduction && (!isLoopbackAddress || !isLocalHost))) {
+    response.status(403).json({ error: "Admin requests must come from the configured frontend origin." });
+    return;
+  }
+
+  if (!adminAuthConfigured) {
+    response.status(503).json({ error: "Admin authentication is not configured on the backend." });
+    return;
+  }
+
+  if (!verifyAdminSession(request)) {
+    response.status(401).json({ error: "Sign in to manage portfolio content." });
     return;
   }
 
@@ -309,6 +382,64 @@ app.get("/health", (_request, response) => {
     firebaseConfigured: Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS),
     cloudinaryConfigured,
   });
+});
+
+app.get("/api/auth/session", (request, response) => {
+  response.set("Cache-Control", "no-store");
+  response.json({ configured: adminAuthConfigured, authenticated: verifyAdminSession(request) });
+});
+
+app.post("/api/auth/login", (request, response) => {
+  if (!requestHasAllowedOrigin(request)) {
+    response.status(403).json({ error: "Login must come from the configured frontend origin." });
+    return;
+  }
+
+  if (!adminAuthConfigured) {
+    response.status(503).json({ error: "Set DEFAULT_EMAIL, DEFAULT_PASSWORD, and an ADMIN_SESSION_SECRET of at least 32 characters in the backend environment." });
+    return;
+  }
+
+  const now = Date.now();
+  const attemptKey = request.socket.remoteAddress ?? "unknown";
+  const previousAttempts = loginAttempts.get(attemptKey);
+  const attempt = previousAttempts && previousAttempts.resetAt > now
+    ? previousAttempts
+    : { count: 0, resetAt: now + loginWindowMilliseconds };
+
+  if (attempt.count >= maxLoginAttempts) {
+    response.set("Retry-After", String(Math.ceil((attempt.resetAt - now) / 1000)));
+    response.status(429).json({ error: "Too many sign-in attempts. Try again later." });
+    return;
+  }
+
+  const submittedEmail = typeof request.body?.email === "string" ? request.body.email.trim().toLowerCase() : "";
+  const submittedPassword = typeof request.body?.password === "string" ? request.body.password : "";
+  const configuredPasswordHash = createHash("sha256").update(adminPassword).digest();
+  const submittedPasswordHash = createHash("sha256").update(submittedPassword).digest();
+  const passwordMatches = timingSafeEqual(configuredPasswordHash, submittedPasswordHash);
+
+  if (submittedEmail !== adminEmail || !passwordMatches) {
+    attempt.count += 1;
+    loginAttempts.set(attemptKey, attempt);
+    response.status(401).json({ error: "Email or password is incorrect." });
+    return;
+  }
+
+  loginAttempts.delete(attemptKey);
+  setAdminSessionCookie(response, createAdminSessionToken());
+  response.set("Cache-Control", "no-store");
+  response.json({ authenticated: true, email: adminEmail });
+});
+
+app.post("/api/auth/logout", (request, response) => {
+  if (!requestHasAllowedOrigin(request)) {
+    response.status(403).json({ error: "Logout must come from the configured frontend origin." });
+    return;
+  }
+
+  clearAdminSessionCookie(response);
+  response.status(204).end();
 });
 
 app.get("/api/content/home", async (_request, response, next) => {

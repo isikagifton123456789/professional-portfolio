@@ -13,6 +13,7 @@ import {
   ImagePlus,
   LayoutDashboard,
   LockKeyhole,
+  LogOut,
   MonitorSmartphone,
   PanelsTopLeft,
   Pencil,
@@ -245,6 +246,7 @@ function ProjectManager() {
     try {
       const response = await fetch(endpoint, {
         method,
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
@@ -275,6 +277,7 @@ function ProjectManager() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/admin/projects/${encodeURIComponent(project.id)}`, {
         method: "DELETE",
+        credentials: "include",
       });
       if (!response.ok) {
         const result = await response.json();
@@ -300,6 +303,7 @@ function ProjectManager() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/admin/projects/${encodeURIComponent(project.id)}/images`, {
         method: "POST",
+        credentials: "include",
         body,
       });
       const result = await response.json();
@@ -452,6 +456,7 @@ function ExperienceManager() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/admin/content/experience`, {
         method: "PUT",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
@@ -648,6 +653,7 @@ function HomeManager() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/admin/content/home/profile-image`, {
         method: "POST",
+        credentials: "include",
         body,
       });
       const result = await response.json();
@@ -679,6 +685,7 @@ function HomeManager() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/admin/content/home`, {
         method: "PUT",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
@@ -917,6 +924,52 @@ function SectionPage({ section, onNavigate }) {
 
 export default function Admin() {
   const [activeSection, setActiveSection] = useState("overview");
+  const [authState, setAuthState] = useState({ checking: true, configured: false, authenticated: false, email: "", error: "" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`${API_BASE_URL}/api/auth/session`, { credentials: "include", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error(`Could not check admin session (${response.status}).`);
+        return response.json();
+      })
+      .then(session => setAuthState({
+        checking: false,
+        configured: session.configured,
+        authenticated: session.authenticated,
+        email: session.email ?? "",
+        error: "",
+      }))
+      .catch(error => {
+        if (error.name !== "AbortError") {
+          setAuthState({ checking: false, configured: false, authenticated: false, email: "", error: "Cannot reach the admin API. Start the backend and try again." });
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  async function logout() {
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, { method: "POST", credentials: "include" });
+    } finally {
+      setAuthState(current => ({ ...current, authenticated: false, email: "" }));
+    }
+  }
+
+  if (authState.checking) {
+    return <main className="admin-auth-shell"><p className="admin-list-state">Checking admin session…</p></main>;
+  }
+
+  if (!authState.configured) {
+    return <AdminLogin configurationMessage={authState.error || "Configure DEFAULT_EMAIL, DEFAULT_PASSWORD, and ADMIN_SESSION_SECRET (at least 32 characters) in backend/.env, then restart the backend."} />;
+  }
+
+  if (!authState.authenticated) {
+    return <AdminLogin onLogin={email => setAuthState(current => ({ ...current, authenticated: true, email, error: "" }))} />;
+  }
+
   const todayLabel = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "long",
@@ -968,9 +1021,14 @@ export default function Admin() {
       <main className="admin-main">
         <header className="admin-topbar">
           <div className="admin-breadcrumb"><span>Portfolio</span><span>/</span><strong>{pageTitle}</strong></div>
-          <Link className="admin-view-site" to="/" target="_blank" rel="noreferrer">
-            View portfolio <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
+          <div className="admin-topbar-actions">
+            <Link className="admin-view-site" to="/" target="_blank" rel="noreferrer">
+              View portfolio <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+            <button className="admin-logout-button" onClick={logout} title={`Sign out ${authState.email}`}>
+              <LogOut size={15} aria-hidden="true" /> Sign out
+            </button>
+          </div>
         </header>
 
         <div className="admin-content">
@@ -1002,5 +1060,54 @@ export default function Admin() {
         </div>
       </main>
     </div>
+  );
+}
+
+function AdminLogin({ onLogin, configurationMessage = "" }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(configurationMessage);
+
+  async function submit(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? `Sign in failed (${response.status}).`);
+      onLogin(result.email);
+    } catch (loginError) {
+      setError(loginError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="admin-auth-shell">
+      <Link className="admin-brand admin-auth-brand" to="/" aria-label="Return to public portfolio">
+        <span className="admin-brand-mark">G</span>
+        <span><strong>GIFTON</strong><small>PORTFOLIO CONTROL</small></span>
+      </Link>
+      <form className="admin-auth-form" onSubmit={submit}>
+        <p className="admin-eyebrow">Admin access</p>
+        <h1>Sign in</h1>
+        <p className="admin-section-description">Use the administrator credentials configured on the backend.</p>
+        {error && <p className="admin-form-message is-error" role="alert">{error}</p>}
+        <label>Email<input type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></label>
+        <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></label>
+        <button type="submit" className="admin-primary-button" disabled={submitting || Boolean(configurationMessage)}>
+          {submitting ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+    </main>
   );
 }
