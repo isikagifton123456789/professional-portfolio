@@ -448,6 +448,10 @@ body:has(.admin-shell) {
   background: #d9a64a;
 }
 
+.admin-setup-dot.is-connected {
+  background: #3aab78;
+}
+
 .admin-text-button {
   display: inline-flex;
   align-items: center;

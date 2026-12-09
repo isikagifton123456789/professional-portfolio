@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import "./Admin.css";
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:10000").replace(/\/+$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:10000").replace(/\/+$/, "");
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -62,7 +62,7 @@ const PAGE_DETAILS = {
     title: "Experience",
     description: "Manage roles, dates, descriptions, education, and skills.",
     icon: BriefcaseBusiness,
-    notice: "Experience content is still stored in the website source code.",
+    notice: "Experience content is API-backed; its admin editor is not implemented yet.",
   },
   analytics: {
     title: "Analytics",
@@ -137,7 +137,7 @@ function Overview({ onNavigate }) {
             <Gauge size={18} aria-hidden="true" />
           </div>
           <ul className="admin-setup-list">
-            <li><span className="admin-setup-dot" />Firebase content database <span>Pending</span></li>
+            <li><span className="admin-setup-dot is-connected" />Firestore content database <span>Connected</span></li>
             <li><span className="admin-setup-dot" />Cloudinary image storage <span>Pending</span></li>
             <li><span className="admin-setup-dot" />Cloudflare analytics <span>Pending</span></li>
             <li><span className="admin-setup-dot" />Admin authentication <span>Pending</span></li>
@@ -159,7 +159,7 @@ function Overview({ onNavigate }) {
           {NAV_ITEMS.filter(({ id }) => ["projects", "experience", "home"].includes(id)).map(({ id, label, icon: Icon }) => (
             <button className="admin-shortcut" key={id} onClick={() => onNavigate(id)}>
               <span className="admin-shortcut-icon">{createElement(Icon, { size: 18, "aria-hidden": true })}</span>
-              <span><strong>{label}</strong><small>Content editor not connected</small></span>
+              <span><strong>{label}</strong><small>{id === "projects" ? "Manage Firestore projects" : "Editor not implemented"}</small></span>
               <ArrowUpRight size={16} aria-hidden="true" />
             </button>
           ))}
@@ -354,7 +354,7 @@ function SectionPage({ section, onNavigate }) {
     title: "Home page content",
     description: "Manage the content shown across your portfolio Home page.",
     icon: PanelsTopLeft,
-    notice: "Firebase content storage is not connected yet.",
+    notice: "Home content is API-backed; its admin editor is not implemented yet.",
   };
   const Icon = details.icon;
 
@@ -474,7 +474,7 @@ export default function Admin() {
         <div className="admin-content">
           <div className="admin-preview-warning" role="status">
             <LockKeyhole size={17} aria-hidden="true" />
-            <span><strong>Preview only.</strong> Admin authentication and data connections are not configured. Do not deploy this route as a live admin panel yet.</span>
+            <span><strong>Local-only editor.</strong> Project writes are restricted to this machine. Add authentication before hosting the admin dashboard.</span>
           </div>
 
           <div className="admin-page-heading">

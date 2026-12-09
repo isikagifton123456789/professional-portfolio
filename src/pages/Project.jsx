@@ -9,7 +9,7 @@ import spamDetectorVideo from "../assets/sparm detector model.mp4";
 import trexCollectionImg from "../assets/ecommerce site.jpg";
 const PRIMARY = "#00b894";
 const SECONDARY = "#00d4ff";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:10000").replace(/\/+$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:10000").replace(/\/+$/, "");
 
 const NAV_LINKS = [
    {label: "Home",      to: "/"           },
@@ -164,6 +164,8 @@ export default function Projects() {
         @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(18,194,255,0.2); } 50% { box-shadow: 0 0 0 10px rgba(18,194,255,0); } }
         @keyframes shimmer { 0% { transform: translateX(-130%); } 100% { transform: translateX(140%); } }
         .project-grid { background-image: radial-gradient(rgba(148,163,184,0.12) 1px, transparent 1px); background-size: 24px 24px; }
+        .project-empty-media { width: 100%; height: 100%; display: grid; place-items: center; background: rgba(148,163,184,0.08); color: ${muted}; }
+        .project-empty-media .material-symbols-outlined { font-size: 30px; opacity: 0.65; }
         .proj-card { transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); transform-style: preserve-3d; transition: transform 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease; backdrop-filter: blur(10px); animation: fadeUp 0.42s ease both; will-change: transform; }
         .proj-card:hover { transform: perspective(900px) translateY(-5px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg)); border-color: ${PRIMARY} !important; box-shadow: 0 18px 42px rgba(10, 14, 28, 0.3); }
         .proj-card:hover .card-title { color: ${PRIMARY}; }
@@ -289,8 +291,12 @@ export default function Projects() {
                     playsInline
                     preload="metadata"
                   />
-                ) : (
+                ) : currentImage ? (
                   <img src={currentImage} alt={title} className="media" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : (
+                  <div className="project-empty-media" role="img" aria-label={`${title} preview not uploaded`}>
+                    <span className="material-symbols-outlined" aria-hidden="true">image</span>
+                  </div>
                 )}
                 <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.24), transparent 60%)", pointerEvents: "none" }} />
                 {badge && <span style={{ position: "absolute", top: 10, right: 10, backgroundColor: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", color: "#fff", fontSize: 9, fontWeight: 700, padding: "4px 8px", borderRadius: 4, textTransform: "uppercase", letterSpacing: "0.06em" }}>{badge}</span>}
