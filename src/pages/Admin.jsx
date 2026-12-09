@@ -10,6 +10,7 @@ import {
   FolderKanban,
   Gauge,
   Globe2,
+  ImagePlus,
   LayoutDashboard,
   LockKeyhole,
   MonitorSmartphone,
@@ -184,6 +185,7 @@ function ProjectManager() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingId, setUploadingId] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -287,6 +289,33 @@ function ProjectManager() {
     }
   }
 
+  async function uploadProjectImage(project, file) {
+    setUploadingId(project.id);
+    setError("");
+    setNotice("");
+
+    const body = new FormData();
+    body.append("image", file);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/projects/${encodeURIComponent(project.id)}/images`, {
+        method: "POST",
+        body,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? `Upload failed (${response.status}).`);
+
+      setProjects(current => current.map(item => item.id === project.id
+        ? { ...item, media: [...(item.media ?? []), result.media] }
+        : item));
+      setNotice(`Screenshot uploaded for ${project.title}.`);
+    } catch (uploadError) {
+      setError(uploadError.message);
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
   return (
     <section className="admin-panel admin-project-manager">
       <div className="admin-panel-heading">
@@ -300,7 +329,7 @@ function ProjectManager() {
         </button>
       </div>
 
-      <p className="admin-inline-notice">Local-only editor. Writes are rejected in production. Existing screenshots are preserved when editing; new image uploads will be added with Cloudinary.</p>
+      <p className="admin-inline-notice">Local-only editor. Writes are rejected in production. Project images upload to Cloudinary and their secure URLs are saved in Firestore.</p>
       {error && <p className="admin-form-message is-error" role="alert">{error}</p>}
       {notice && <p className="admin-form-message is-success" role="status">{notice}</p>}
 
@@ -313,9 +342,24 @@ function ProjectManager() {
               <div className="admin-project-copy">
                 <strong>{project.title}</strong>
                 <p>{project.description}</p>
-                <small>{(project.tags ?? []).join(" · ") || "No technologies added"}</small>
+                <small>{(project.tags ?? []).join(" · ") || "No technologies added"} · {(project.media ?? []).filter(media => media.type === "cloudinary").length} uploaded images</small>
               </div>
               <div className="admin-project-actions">
+                <label className="admin-icon-button admin-upload-button" title="Upload screenshot">
+                  <ImagePlus size={15} aria-hidden="true" />
+                  <input
+                    className="admin-upload-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    aria-label={`Upload screenshot for ${project.title}`}
+                    disabled={uploadingId === project.id}
+                    onChange={event => {
+                      const file = event.target.files?.[0];
+                      if (file) uploadProjectImage(project, file);
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
                 <button className="admin-icon-button" onClick={() => editProject(project)} aria-label={`Edit ${project.title}`} title="Edit project">
                   <Pencil size={15} aria-hidden="true" />
                 </button>

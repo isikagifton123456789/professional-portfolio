@@ -2,12 +2,20 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import cors from "cors";
 import express from "express";
+import multer from "multer";
+import { v2 as cloudinary } from "cloudinary";
+import { FieldValue } from "firebase-admin/firestore";
 import { getFirestoreDb } from "./firebase.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 10000;
 const isProduction = process.env.NODE_ENV === "production";
 const host = process.env.HOST || (isProduction ? "0.0.0.0" : "127.0.0.1");
+const cloudinaryConfigured = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME
+  && process.env.CLOUDINARY_API_KEY
+  && process.env.CLOUDINARY_API_SECRET,
+);
 const allowedOrigins = (process.env.FRONTEND_ORIGINS ?? "http://localhost:5173,http://127.0.0.1:5173")
   .split(",")
   .map(origin => origin.trim())
@@ -27,6 +35,62 @@ app.use(cors({
   allowedHeaders: ["Content-Type"],
 }));
 app.use(express.json({ limit: "1mb" }));
+
+if (cloudinaryConfigured) {
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true,
+  });
+}
+
+const projectImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+  fileFilter(_request, file, callback) {
+    const supportedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+    if (!supportedTypes.has(file.mimetype)) {
+      callback(new Error("Choose a JPEG, PNG, WebP, or GIF image."));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+function parseProjectImage(request, response, next) {
+  projectImageUpload.single("image")(request, response, error => {
+    if (!error) {
+      next();
+      return;
+    }
+
+    const status = error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+    response.status(status).json({
+      error: status === 413 ? "Image must be 8 MB or smaller." : error.message,
+    });
+  });
+}
+
+function uploadImageToCloudinary(file, projectId) {
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream({
+      folder: "portfolio/projects",
+      public_id: `${projectId}-${randomUUID()}`,
+      resource_type: "image",
+      overwrite: false,
+      transformation: [{ width: 1800, height: 1200, crop: "limit", quality: "auto", fetch_format: "auto" }],
+    }, (error, result) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve(result);
+    });
+
+    uploadStream.end(file.buffer);
+  });
+}
 
 function requireLocalAdmin(request, response, next) {
   const origin = request.get("origin");
@@ -84,6 +148,7 @@ app.get("/health", (_request, response) => {
     status: "ok",
     service: "portfolio-api",
     firebaseConfigured: Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS),
+    cloudinaryConfigured,
   });
 });
 
@@ -220,6 +285,60 @@ app.delete("/api/admin/projects/:id", requireLocalAdmin, async (request, respons
     await reference.delete();
     response.status(204).end();
   } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/admin/projects/:id/images", requireLocalAdmin, parseProjectImage, async (request, response, next) => {
+  if (!cloudinaryConfigured) {
+    response.status(503).json({ error: "Cloudinary is not configured on the backend." });
+    return;
+  }
+
+  if (!request.file) {
+    response.status(400).json({ error: "Select an image to upload." });
+    return;
+  }
+
+  let uploadedAsset;
+
+  try {
+    const database = await getFirestoreDb();
+    const projectReference = database.collection("projects").doc(request.params.id);
+    const projectSnapshot = await projectReference.get();
+
+    if (!projectSnapshot.exists) {
+      response.status(404).json({ error: "Project not found." });
+      return;
+    }
+
+    uploadedAsset = await uploadImageToCloudinary(request.file, projectSnapshot.id);
+    const media = {
+      type: "cloudinary",
+      url: uploadedAsset.secure_url,
+      publicId: uploadedAsset.public_id,
+      format: uploadedAsset.format,
+      width: uploadedAsset.width,
+      height: uploadedAsset.height,
+      uploadedAt: new Date().toISOString(),
+    };
+
+    await projectReference.update({
+      media: FieldValue.arrayUnion(media),
+      updatedAt: new Date().toISOString(),
+    });
+
+    response.status(201).json({ media });
+  } catch (error) {
+    if (uploadedAsset?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(uploadedAsset.public_id, { resource_type: "image" });
+      } catch {
+        console.error("Could not clean up an unreferenced Cloudinary upload.");
+      }
+    }
+
+    console.error("Project image upload failed.");
     next(error);
   }
 });
