@@ -72,11 +72,11 @@ function parseProjectImage(request, response, next) {
   });
 }
 
-function uploadImageToCloudinary(file, projectId) {
+function uploadImageToCloudinary(file, assetKey, folder = "portfolio/projects") {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream({
-      folder: "portfolio/projects",
-      public_id: `${projectId}-${randomUUID()}`,
+      folder,
+      public_id: `${assetKey}-${randomUUID()}`,
       resource_type: "image",
       overwrite: false,
       transformation: [{ width: 1800, height: 1200, crop: "limit", quality: "auto", fetch_format: "auto" }],
@@ -226,6 +226,77 @@ function validateExperienceInput(body) {
   };
 }
 
+function validateHomeInput(body, existingContent) {
+  const sections = Array.isArray(body.sections) ? body.sections : [];
+  const hero = sections.find(section => section.id === "hero");
+  const technicalStack = sections.find(section => section.id === "technical-stack");
+  const expertise = sections.find(section => section.id === "expertise");
+  const footer = body.footer;
+
+  if (!hero || !technicalStack || !expertise || !footer) {
+    return { error: "Home page requires hero, technical stack, expertise, and footer sections." };
+  }
+
+  const availability = typeof hero.availability === "string" ? hero.availability.trim() : "";
+  const description = typeof hero.description === "string" ? hero.description.trim() : "";
+  const status = typeof hero.status === "string" ? hero.status.trim() : "";
+  const headline = Array.isArray(hero.headline) ? hero.headline.map(line => typeof line === "string" ? line.trim() : "") : [];
+  if (!availability || availability.length > 120 || !description || description.length > 2000 || !status || status.length > 80) {
+    return { error: "Provide valid Home hero availability, description, and status text." };
+  }
+  if (headline.length < 1 || headline.length > 5 || headline.some(line => !line || line.length > 120)) {
+    return { error: "The Home headline needs 1 to 5 non-empty lines of 120 characters or fewer." };
+  }
+
+  const actions = Array.isArray(hero.actions) ? hero.actions : [];
+  if (actions.length !== 2) return { error: "The Home hero must have its work and CV actions." };
+  for (const action of actions) {
+    if (typeof action.label !== "string" || !action.label.trim() || action.label.length > 80) {
+      return { error: "Each Home hero action needs a label of 80 characters or fewer." };
+    }
+    const target = action.href ?? action.asset;
+    if (typeof target !== "string" || (!target.startsWith("/") && !/^https:\/\//i.test(target) && !/^[\w .-]+\.pdf$/i.test(target))) {
+      return { error: "Home hero actions must use a relative path, HTTPS URL, or PDF filename." };
+    }
+  }
+
+  const stackTitle = typeof technicalStack.title === "string" ? technicalStack.title.trim() : "";
+  const stackItems = Array.isArray(technicalStack.items) ? technicalStack.items : [];
+  if (!stackTitle || stackTitle.length > 100 || stackItems.length > 40) {
+    return { error: "Provide a stack heading and at most 40 stack items." };
+  }
+  if (stackItems.some(item => typeof item.label !== "string" || !item.label.trim() || item.label.length > 80 || typeof item.icon !== "string" || item.icon.length > 40)) {
+    return { error: "Each stack item needs a label of 80 characters or fewer and an icon name." };
+  }
+
+  const cards = Array.isArray(expertise.cards) ? expertise.cards : [];
+  if (cards.length > 12) return { error: "Provide at most 12 expertise cards." };
+  if (cards.some(card => typeof card.title !== "string" || !card.title.trim() || card.title.length > 120 || typeof card.description !== "string" || card.description.length > 600 || typeof card.icon !== "string" || card.icon.length > 40)) {
+    return { error: "Each expertise card needs a title, description under 600 characters, and icon name." };
+  }
+
+  const copyright = typeof footer.copyright === "string" ? footer.copyright.trim() : "";
+  const links = Array.isArray(footer.links) ? footer.links : [];
+  if (copyright.length > 160 || links.length > 10) return { error: "Footer copyright or link count exceeds the allowed limit." };
+  if (links.some(link => typeof link.label !== "string" || !link.label.trim() || link.label.length > 80 || typeof link.href !== "string" || !/^(https:\/\/|mailto:|\/)/i.test(link.href))) {
+    return { error: "Footer links need a label and an HTTPS, mailto, or relative URL." };
+  }
+
+  const existingHero = existingContent.sections?.find(section => section.id === "hero") ?? {};
+  const profileImage = hero.profileImage ?? existingHero.profileImage ?? null;
+
+  return {
+    data: {
+      sections: [
+        { id: "hero", availability, headline, description, profileImage, status, actions: actions.map(action => ({ ...action, label: action.label.trim() })) },
+        { id: "technical-stack", title: stackTitle, items: stackItems.map(item => ({ icon: item.icon.trim(), label: item.label.trim() })) },
+        { id: "expertise", cards: cards.map(card => ({ icon: card.icon.trim(), title: card.title.trim(), description: card.description.trim() })) },
+      ],
+      footer: { copyright, links: links.map(link => ({ label: link.label.trim(), href: link.href.trim() })) },
+    },
+  };
+}
+
 function slugifyProjectTitle(title) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
     || `project-${randomUUID().slice(0, 8)}`;
@@ -252,6 +323,31 @@ app.get("/api/content/home", async (_request, response, next) => {
 
     response.set("Cache-Control", "no-store");
     response.json({ id: snapshot.id, ...snapshot.data() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put("/api/admin/content/home", requireLocalAdmin, async (request, response, next) => {
+  try {
+    const database = await getFirestoreDb();
+    const reference = database.collection("siteContent").doc("home");
+    const existing = await reference.get();
+
+    if (!existing.exists) {
+      response.status(404).json({ error: "Home page content has not been migrated yet." });
+      return;
+    }
+
+    const validation = validateHomeInput(request.body, existing.data());
+    if (validation.error) {
+      response.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const updatedAt = new Date().toISOString();
+    await reference.update({ ...validation.data, updatedAt });
+    response.json({ id: existing.id, ...existing.data(), ...validation.data, updatedAt });
   } catch (error) {
     next(error);
   }
@@ -477,6 +573,82 @@ app.post("/api/admin/projects/:id/images", requireLocalAdmin, parseProjectImage,
     }
 
     console.error("Project image upload or Firestore update failed.");
+    next(error);
+  }
+});
+
+app.post("/api/admin/content/home/profile-image", requireLocalAdmin, parseProjectImage, async (request, response, next) => {
+  if (!cloudinaryConfigured) {
+    response.status(503).json({ error: "Cloudinary is not configured on the backend." });
+    return;
+  }
+
+  if (!request.file) {
+    response.status(400).json({ error: "Select a profile image to upload." });
+    return;
+  }
+
+  let uploadedAsset;
+
+  try {
+    const database = await getFirestoreDb();
+    const reference = database.collection("siteContent").doc("home");
+    const snapshot = await reference.get();
+    if (!snapshot.exists) {
+      response.status(404).json({ error: "Home page content has not been migrated yet." });
+      return;
+    }
+
+    const content = snapshot.data();
+    const existingHero = content.sections?.find(section => section.id === "hero");
+    if (!existingHero) {
+      response.status(400).json({ error: "The Home page hero section is missing." });
+      return;
+    }
+
+    uploadedAsset = await uploadImageToCloudinary(request.file, "profile", "portfolio/profile");
+    const profileImage = {
+      type: "cloudinary",
+      url: uploadedAsset.secure_url,
+      publicId: uploadedAsset.public_id,
+      format: uploadedAsset.format,
+      width: uploadedAsset.width,
+      height: uploadedAsset.height,
+      uploadedAt: new Date().toISOString(),
+    };
+    const sections = content.sections.map(section => section.id === "hero"
+      ? { ...section, profileImage }
+      : section);
+
+    await reference.update({ sections, updatedAt: new Date().toISOString() });
+
+    if (existingHero.profileImage?.type === "cloudinary" && existingHero.profileImage.publicId) {
+      try {
+        await cloudinary.uploader.destroy(existingHero.profileImage.publicId, { resource_type: "image" });
+      } catch {
+        console.error("Profile image was updated, but the previous Cloudinary image cleanup failed.");
+      }
+    }
+
+    response.status(201).json({ profileImage });
+  } catch (error) {
+    if (uploadedAsset?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(uploadedAsset.public_id, { resource_type: "image" });
+      } catch {
+        console.error("Could not clean up an unreferenced profile image upload.");
+      }
+    }
+
+    if (error.http_code) {
+      console.error(`Cloudinary profile upload rejected with HTTP ${error.http_code}.`);
+      response.status(502).json({
+        error: "Cloudinary rejected the profile image. Check the backend Cloudinary configuration.",
+      });
+      return;
+    }
+
+    console.error("Profile image upload or Firestore update failed.");
     next(error);
   }
 });

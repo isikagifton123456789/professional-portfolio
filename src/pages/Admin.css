@@ -951,6 +951,76 @@ body:has(.admin-shell) {
   right: 4px;
 }
 
+.admin-home-headline-list,
+.admin-home-item-list {
+  display: grid;
+  gap: 9px;
+}
+
+.admin-home-headline-list > .admin-experience-section-heading > p {
+  margin: 0;
+  color: #56665e;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-home-inline-row {
+  display: grid;
+  align-items: end;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #e8ede9;
+  border-radius: 5px;
+}
+
+.admin-home-inline-row.is-headline {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.admin-home-inline-row.is-technology {
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 0.6fr) auto;
+}
+
+.admin-home-inline-row.is-footer {
+  grid-template-columns: minmax(100px, 0.6fr) minmax(0, 1.4fr) auto;
+}
+
+.admin-profile-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-profile-photo-row > img {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--admin-line);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.admin-profile-photo-row > span {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-profile-upload {
+  position: relative;
+  overflow: hidden;
+  width: max-content;
+  cursor: pointer;
+}
+
+.admin-profile-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .admin-shell :focus-visible {
   outline: 3px solid #57bb9a;
   outline-offset: 3px;
@@ -1044,6 +1114,16 @@ body:has(.admin-shell) {
 
   .admin-checkbox-label {
     justify-self: start;
+  }
+
+  .admin-home-inline-row.is-technology,
+  .admin-home-inline-row.is-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .admin-home-inline-row.is-technology label:first-child,
+  .admin-home-inline-row.is-footer label:first-child {
+    grid-column: 1 / -1;
   }
 
   .admin-detail-metrics {

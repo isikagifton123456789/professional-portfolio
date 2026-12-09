@@ -19,6 +19,8 @@ The seed operation creates missing documents only. If a document already exists,
 
 - `GET /health`
 - `GET /api/content/home`
+- `PUT /api/admin/content/home`
+- `POST /api/admin/content/home/profile-image` (multipart field `image`)
 - `GET /api/content/projects`
 - `GET /api/content/experience`
 - `PUT /api/admin/content/experience`
@@ -27,7 +29,7 @@ The seed operation creates missing documents only. If a document already exists,
 - `DELETE /api/admin/projects/:id`
 - `POST /api/admin/projects/:id/images` (multipart field `image`)
 
-Project writes and uploads are restricted to local development: the API binds to loopback by default and requires an allowed local frontend origin. Write requests are rejected when `NODE_ENV=production`. This is a local-development safeguard, not authentication. Before hosting an admin editor, add authentication and verify Firebase ID tokens on every write route. Image uploads are limited to 8 MB and JPEG, PNG, WebP, or GIF. Cloudinary secrets stay on the backend; only secure image URLs and public IDs are saved in Firestore.
+Content writes and uploads are restricted to local development: the API binds to loopback by default and requires an allowed local frontend origin. Write requests are rejected when `NODE_ENV=production`. This is a local-development safeguard, not authentication. Before hosting an admin editor, add authentication and verify Firebase ID tokens on every write route. Image uploads are limited to 8 MB and JPEG, PNG, WebP, or GIF. Cloudinary secrets stay on the backend; only secure image URLs and public IDs are saved in Firestore.
 
 ## Render
 

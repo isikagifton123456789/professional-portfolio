@@ -160,7 +160,7 @@ function Overview({ onNavigate }) {
           {NAV_ITEMS.filter(({ id }) => ["projects", "experience", "home"].includes(id)).map(({ id, label, icon: Icon }) => (
             <button className="admin-shortcut" key={id} onClick={() => onNavigate(id)}>
               <span className="admin-shortcut-icon">{createElement(Icon, { size: 18, "aria-hidden": true })}</span>
-              <span><strong>{label}</strong><small>{id === "projects" ? "Manage Firestore projects" : id === "experience" ? "Manage roles and skills" : "Editor not implemented"}</small></span>
+              <span><strong>{label}</strong><small>{id === "projects" ? "Manage Firestore projects" : id === "experience" ? "Manage roles and skills" : "Edit hero and Home sections"}</small></span>
               <ArrowUpRight size={16} aria-hidden="true" />
             </button>
           ))}
@@ -591,6 +591,266 @@ function ExperienceManager() {
   );
 }
 
+function HomeManager() {
+  const [form, setForm] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`${API_BASE_URL}/api/content/home`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error(`Could not load Home content (${response.status}).`);
+        return response.json();
+      })
+      .then(content => {
+        const sections = Array.isArray(content.sections) ? content.sections : [];
+        setForm({
+          hero: sections.find(section => section.id === "hero") ?? {
+            availability: "",
+            headline: [],
+            description: "",
+            profileImage: null,
+            status: "",
+            actions: [],
+          },
+          technicalStack: sections.find(section => section.id === "technical-stack") ?? { title: "", items: [] },
+          expertiseCards: (sections.find(section => section.id === "expertise")?.cards ?? []).map(card => ({
+            ...card,
+            description: card.description ?? card.desc ?? "",
+          })),
+          footer: content.footer ?? { copyright: "", links: [] },
+        });
+      })
+      .catch(loadError => {
+        if (loadError.name !== "AbortError") setError(loadError.message);
+      })
+      .finally(() => setLoading(false));
+
+    return () => controller.abort();
+  }, []);
+
+  function updateHero(field, value) {
+    setForm(current => ({ ...current, hero: { ...current.hero, [field]: value } }));
+  }
+
+  async function uploadProfileImage(file) {
+    setUploadingPhoto(true);
+    setError("");
+    setNotice("");
+    const body = new FormData();
+    body.append("image", file);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/content/home/profile-image`, {
+        method: "POST",
+        body,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? `Upload failed (${response.status}).`);
+      updateHero("profileImage", result.profileImage);
+      setNotice("Profile photo uploaded to Cloudinary.");
+    } catch (uploadError) {
+      setError(uploadError.message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function saveHome(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    const payload = {
+      sections: [
+        { ...form.hero, id: "hero" },
+        { ...form.technicalStack, id: "technical-stack" },
+        { id: "expertise", cards: form.expertiseCards },
+      ],
+      footer: form.footer,
+    };
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin/content/home`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? `Save failed (${response.status}).`);
+      setNotice("Home page content saved to Firestore.");
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading || !form) {
+    return <section className="admin-panel admin-home-manager"><p className="admin-list-state">Loading Home content…</p></section>;
+  }
+
+  return (
+    <section className="admin-panel admin-home-manager">
+      <div className="admin-panel-heading">
+        <div>
+          <p className="admin-eyebrow">Firestore content</p>
+          <h2>Home page</h2>
+          <p className="admin-section-description">Edit the copy and sections shown on your public Home page.</p>
+        </div>
+      </div>
+
+      <p className="admin-inline-notice">Local-only editor. Changes save to Firestore. The profile photo uploads to Cloudinary; the CV remains the bundled PDF.</p>
+      {error && <p className="admin-form-message is-error" role="alert">{error}</p>}
+      {notice && <p className="admin-form-message is-success" role="status">{notice}</p>}
+
+      <form className="admin-experience-form" onSubmit={saveHome}>
+        <div className="admin-experience-section">
+          <h3>Hero</h3>
+          <div className="admin-form-two-column">
+            <label>Availability label<input maxLength={120} value={form.hero.availability} onChange={event => updateHero("availability", event.target.value)} /></label>
+            <label>Profile status<input maxLength={80} value={form.hero.status} onChange={event => updateHero("status", event.target.value)} /></label>
+          </div>
+          <div className="admin-home-headline-list">
+            <div className="admin-experience-section-heading">
+              <p>Headline lines</p>
+              <button type="button" className="admin-secondary-button" onClick={() => updateHero("headline", [...form.hero.headline, ""])}>
+                <Plus size={14} aria-hidden="true" /> Add line
+              </button>
+            </div>
+            {form.hero.headline.map((line, index) => (
+              <div className="admin-home-inline-row is-headline" key={`headline-${index}`}>
+                <label>Line {index + 1}<input required maxLength={120} value={line} onChange={event => updateHero("headline", form.hero.headline.map((item, lineIndex) => lineIndex === index ? event.target.value : item))} /></label>
+                <button type="button" className="admin-icon-button is-danger" aria-label={`Remove headline line ${index + 1}`} onClick={() => updateHero("headline", form.hero.headline.filter((_, lineIndex) => lineIndex !== index))}>
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <label>Introduction<textarea rows={5} maxLength={2000} value={form.hero.description} onChange={event => updateHero("description", event.target.value)} /></label>
+          <div className="admin-form-two-column">
+            {form.hero.actions.map((action, index) => (
+              <label key={`action-${index}`}>{index === 0 ? "Work button label" : "CV button label"}
+                <input maxLength={80} value={action.label} onChange={event => updateHero("actions", form.hero.actions.map((item, actionIndex) => actionIndex === index ? { ...item, label: event.target.value } : item))} />
+              </label>
+            ))}
+          </div>
+          <div className="admin-form-two-column">
+            <label>Work button link<input value={form.hero.actions[0]?.href ?? ""} onChange={event => updateHero("actions", form.hero.actions.map((item, index) => index === 0 ? { ...item, href: event.target.value } : item))} placeholder="/project" /></label>
+            <label>CV file<input value={form.hero.actions[1]?.asset ?? ""} readOnly aria-readonly="true" /></label>
+          </div>
+          <div className="admin-profile-photo-row">
+            {form.hero.profileImage?.type === "cloudinary" && <img src={form.hero.profileImage.url} alt="Current profile photo" />}
+            <label className="admin-secondary-button admin-profile-upload">
+              <ImagePlus size={15} aria-hidden="true" /> {uploadingPhoto ? "Uploading…" : "Upload profile photo"}
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Upload Home profile photo" disabled={uploadingPhoto} onChange={event => {
+                const file = event.target.files?.[0];
+                if (file) uploadProfileImage(file);
+                event.target.value = "";
+              }} />
+            </label>
+            {form.hero.profileImage?.type !== "cloudinary" && <span>Current photo uses the bundled profile image.</span>}
+          </div>
+        </div>
+
+        <div className="admin-experience-section">
+          <div className="admin-experience-section-heading">
+            <h3>Technical stack</h3>
+            <button type="button" className="admin-secondary-button" onClick={() => setForm(current => ({
+              ...current,
+              technicalStack: { ...current.technicalStack, items: [...current.technicalStack.items, { icon: "code", label: "" }] },
+            }))}>
+              <Plus size={14} aria-hidden="true" /> Add technology
+            </button>
+          </div>
+          <label>Section title<input maxLength={100} value={form.technicalStack.title} onChange={event => setForm({ ...form, technicalStack: { ...form.technicalStack, title: event.target.value } })} /></label>
+          <div className="admin-home-item-list">
+            {form.technicalStack.items.map((item, index) => (
+              <div className="admin-home-inline-row is-technology" key={`tech-${index}`}>
+                <label>Technology<input required maxLength={80} value={item.label} onChange={event => setForm(current => ({
+                  ...current,
+                  technicalStack: { ...current.technicalStack, items: current.technicalStack.items.map((entry, itemIndex) => itemIndex === index ? { ...entry, label: event.target.value } : entry) },
+                }))} /></label>
+                <label>Icon<input maxLength={40} value={item.icon} onChange={event => setForm(current => ({
+                  ...current,
+                  technicalStack: { ...current.technicalStack, items: current.technicalStack.items.map((entry, itemIndex) => itemIndex === index ? { ...entry, icon: event.target.value } : entry) },
+                }))} /></label>
+                <button type="button" className="admin-icon-button is-danger" aria-label={`Remove ${item.label || `technology ${index + 1}`}`} onClick={() => setForm(current => ({
+                  ...current,
+                  technicalStack: { ...current.technicalStack, items: current.technicalStack.items.filter((_, itemIndex) => itemIndex !== index) },
+                }))}>
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="admin-experience-section">
+          <div className="admin-experience-section-heading">
+            <h3>Expertise cards</h3>
+            <button type="button" className="admin-secondary-button" onClick={() => setForm(current => ({
+              ...current,
+              expertiseCards: [...current.expertiseCards, { icon: "code", title: "", description: "" }],
+            }))}>
+              <Plus size={14} aria-hidden="true" /> Add card
+            </button>
+          </div>
+          <div className="admin-experience-entries">
+            {form.expertiseCards.map((card, index) => (
+              <fieldset className="admin-experience-entry" key={`card-${index}`}>
+                <legend>Card {index + 1}</legend>
+                <button type="button" className="admin-icon-button is-danger admin-entry-remove" aria-label={`Remove expertise card ${index + 1}`} onClick={() => setForm(current => ({ ...current, expertiseCards: current.expertiseCards.filter((_, cardIndex) => cardIndex !== index) }))}>
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+                <div className="admin-form-two-column">
+                  <label>Title<input required maxLength={120} value={card.title} onChange={event => setForm(current => ({ ...current, expertiseCards: current.expertiseCards.map((item, cardIndex) => cardIndex === index ? { ...item, title: event.target.value } : item) }))} /></label>
+                  <label>Icon<input maxLength={40} value={card.icon} onChange={event => setForm(current => ({ ...current, expertiseCards: current.expertiseCards.map((item, cardIndex) => cardIndex === index ? { ...item, icon: event.target.value } : item) }))} /></label>
+                </div>
+                <label>Description<textarea rows={3} maxLength={600} value={card.description} onChange={event => setForm(current => ({ ...current, expertiseCards: current.expertiseCards.map((item, cardIndex) => cardIndex === index ? { ...item, description: event.target.value } : item) }))} /></label>
+              </fieldset>
+            ))}
+          </div>
+        </div>
+
+        <div className="admin-experience-section">
+          <div className="admin-experience-section-heading">
+            <h3>Footer</h3>
+            <button type="button" className="admin-secondary-button" onClick={() => setForm(current => ({
+              ...current,
+              footer: { ...current.footer, links: [...current.footer.links, { label: "", href: "" }] },
+            }))}>
+              <Plus size={14} aria-hidden="true" /> Add link
+            </button>
+          </div>
+          <label>Copyright<input maxLength={160} value={form.footer.copyright} onChange={event => setForm({ ...form, footer: { ...form.footer, copyright: event.target.value } })} /></label>
+          {form.footer.links.map((link, index) => (
+            <div className="admin-home-inline-row is-footer" key={`footer-${index}`}>
+              <label>Label<input required maxLength={80} value={link.label} onChange={event => setForm(current => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, linkIndex) => linkIndex === index ? { ...item, label: event.target.value } : item) } }))} /></label>
+              <label>URL<input required value={link.href} onChange={event => setForm(current => ({ ...current, footer: { ...current.footer, links: current.footer.links.map((item, linkIndex) => linkIndex === index ? { ...item, href: event.target.value } : item) } }))} /></label>
+              <button type="button" className="admin-icon-button is-danger" aria-label={`Remove footer link ${index + 1}`} onClick={() => setForm(current => ({ ...current, footer: { ...current.footer, links: current.footer.links.filter((_, linkIndex) => linkIndex !== index) } }))}>
+                <Trash2 size={15} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="admin-form-actions">
+          <button type="submit" className="admin-primary-button" disabled={saving || uploadingPhoto}>
+            {saving ? "Saving…" : "Save Home content"}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function SectionPage({ section, onNavigate }) {
   const details = PAGE_DETAILS[section] ?? {
     title: "Home page content",
@@ -734,6 +994,8 @@ export default function Admin() {
             <ProjectManager />
           ) : activeSection === "experience" ? (
             <ExperienceManager />
+          ) : activeSection === "home" ? (
+            <HomeManager />
           ) : (
             <SectionPage section={activeSection} onNavigate={setActiveSection} />
           )}

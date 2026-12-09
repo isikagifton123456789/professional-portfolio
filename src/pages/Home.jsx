@@ -117,6 +117,9 @@ export default function Home() {
   const { hero, technicalStack, expertiseCards, footer } = homeContent;
   const workAction = hero.actions.find(action => action.label === "View Work") ?? FALLBACK_HOME_CONTENT.hero.actions[0];
   const cvAction = hero.actions.find(action => action.label === "Download CV") ?? FALLBACK_HOME_CONTENT.hero.actions[1];
+  const heroPhoto = hero.profileImage?.type === "cloudinary" && hero.profileImage.url
+    ? hero.profileImage.url
+    : profilePhoto;
   const dark    = theme === "dark";
   const bg      = dark ? "#0a0a0c" : "#f7f6f8";
   const surface = dark ? "#131316" : "#ffffff";
@@ -167,7 +170,7 @@ export default function Home() {
         ctaIcon="handshake"
         theme={theme}
         onThemeToggle={() => setTheme(t => t === "dark" ? "light" : "dark")}
-        avatarSrc={profilePhoto}
+        avatarSrc={heroPhoto}
       />
 
       {/* ── Hero ── */}
@@ -267,7 +270,7 @@ export default function Home() {
 
               {/* Photo */}
               <img
-                src={profilePhoto}
+                src={heroPhoto}
                 alt="Profile"
                 className="profile-img"
                 style={{
