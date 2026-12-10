@@ -9,7 +9,7 @@ import spamDetectorVideo from "../assets/sparm detector model.mp4";
 import trexCollectionImg from "../assets/ecommerce site.jpg";
 const PRIMARY = "#00b894";
 const SECONDARY = "#00d4ff";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:10000").replace(/\/+$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_BASE_URL || "http://127.0.0.1:10000").replace(/\/+$/, "");
 
 const NAV_LINKS = [
    {label: "Home",      to: "/"           },
