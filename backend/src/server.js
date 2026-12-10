@@ -796,5 +796,5 @@ app.use((error, _request, response, _next) => {
 });
 
 app.listen(port, host, () => {
-  console.log(`Portfolio API listening on http://${host}:${port}`);
+  console.log(`Portfolio API listening on https://${host}:${port}`);
 });
