@@ -38,4 +38,4 @@ All content write and upload routes require a signed, HttpOnly admin session coo
 
 ## Render
 
-Create a Node web service and set its root directory to `backend`. Set the build command to `npm install` and the start command to `npm start`. Configure `FRONTEND_ORIGINS` with the exact deployed Vercel origin. Add the Firebase service-account JSON as a Render Secret File and set `GOOGLE_APPLICATION_CREDENTIALS` to its mounted path. Set Cloudinary and admin auth variables as Render secrets. Never add credentials to Git or Vercel frontend environment variables.
+Create a Node web service and set its root directory to `backend`. Set the build command to `npm install && npm run build` and the start command to `npm start`. Configure `FRONTEND_ORIGINS` with the exact deployed Vercel origin. Add the Firebase service-account JSON as a Render Secret File and set `GOOGLE_APPLICATION_CREDENTIALS` to its mounted path. Set Cloudinary and admin auth variables as Render secrets. Never add credentials to Git or Vercel frontend environment variables.
